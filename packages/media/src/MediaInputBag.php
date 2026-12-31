@@ -46,7 +46,7 @@ class MediaInputBag
     public function store(string $collection = 'default'): array
     {
         $key = $this->key;
-        $files = request()->file($key) ?? [];
+        $files = Arr::wrap(request()->file($key));
         $media = [];
 
         try {

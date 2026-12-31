@@ -47,10 +47,17 @@ class ChunkedMediaHandler
                 throw new UploadRejected('No valid file was uploaded.');
             }
 
-            // Refuse by name before the first chunk is written.
-            $filename = $this->acceptedFilename($chunk);
-
             $handler = new ResumableHandler(request());
+
+            // Refuse by name before the chunk is written.
+            try {
+                $filename = $this->acceptedFilename($chunk);
+            } catch (UploadRejected $e) {
+                $handler->discard();
+
+                throw $e;
+            }
+
             $handler->saveChunk($chunk);
 
             if ($handler->isComplete()) {

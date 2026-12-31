@@ -81,10 +81,11 @@ return [
     | Active Types
     |--------------------------------------------------------------------------
     |
-    | HTML, SVG, XML, scripts and server-side code are refused even when a
-    | list above, or in chunked-upload.php and client-upload.php, names them:
-    | opened from the application's own domain they run with the session of
-    | whoever opens them.
+    | HTML, SVG, XML and scripts are refused even when a list above, or in
+    | chunked-upload.php and client-upload.php, names them: opened from the
+    | application's own domain they run with the session of whoever opens them.
+    | Files a web server may execute (PHP, CGI, ASP, JSP, .htaccess and the
+    | like) are always refused; no setting opens them.
     |
     | An application that needs one lists its extension here as well as in
     | "types", and must then serve uploads from another domain, as downloads,

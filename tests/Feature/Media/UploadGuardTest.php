@@ -118,6 +118,12 @@ dataset('active files', [
     'png named svg' => ['photo.svg', fn () => png()],
     'empty html' => ['page.html', ''],
     'html served as gzip encoding' => ['page.html.gz', fn () => gzencode(HTML)],
+    'html in a tgz name' => ['page.html.tgz', fn () => gzencode(HTML)],
+    'svg in a tgz name' => ['logo.svg.tgz', fn () => gzencode(SVG)],
+    'two extensions, html last' => ['photo.jpg.html', fn () => jpeg()],
+    'php before an image extension' => ['shell.php.jpg', fn () => jpeg()],
+    'markup hidden behind binary bytes, heic' => ['photo.heic', "<html><script>alert(1)</script>\0\0\1\2\xFF\xFE"],
+    'markup hidden behind binary bytes, mp3' => ['a.mp3', "\n <script>alert(1)</script>\0\0\1\2\xFF\xFE"],
     'hidden character in the extension' => ["page.ht\u{200B}ml", HTML],
     'no extension' => ['page', HTML],
     'trailing dot' => ['page.html.', HTML],
@@ -157,9 +163,11 @@ it('never takes a path or an address for a file', function (string $handler, str
     File::put($bait, 'bait');
     $archive = $this->scratch.'/bait.zip';
     File::put($archive, zipWith(['inner.txt' => 'bait']));
+    symlink($bait, $this->scratch.'/link.txt');
 
     $value = match ($prefix) {
         'nested array' => [[$bait]],
+        'symlink' => $this->scratch.'/link.txt',
         'phar://' => 'phar://'.$archive.'/inner.txt',
         'zip://' => 'zip://'.$archive.'#inner.txt',
         'data:' => 'data:text/plain,bait',
@@ -174,7 +182,7 @@ it('never takes a path or an address for a file', function (string $handler, str
 })->with('handlers')->with([
     'absolute path' => '',
     'relative path' => '../../../../../../../../../..',
-    'file://', 'phar://', 'zip://', 'compress.zlib://', 'php://filter/resource=', 'glob://', 'data:', 'http://', 'ftp://', 'nested array',
+    'file://', 'phar://', 'zip://', 'compress.zlib://', 'php://filter/resource=', 'glob://', 'data:', 'http://', 'ftp://', 'nested array', 'symlink',
 ]);
 
 it('refuses a path sent as plain text or as JSON to the redactor handler', function (): void {
@@ -210,6 +218,35 @@ it('refuses a chunked upload by name before storing a chunk', function (): void 
         'resumableFilename' => 'page.html',
     ])->assertStatus(422);
     expectNothingStored();
+});
+
+it('drops the earlier chunks when a later one is refused', function (): void {
+    $this->actingAs(Laravolt\Platform\Models\User::query()->forceCreate(['name' => 'Up', 'email' => 'up@example.test', 'password' => 'secret']));
+    $chunk = fn (int $number, string $name) => $this->post('/media/chunk', [
+        'file' => upload('blob', 'x'),
+        'resumableChunkNumber' => $number,
+        'resumableTotalChunks' => 2,
+        'resumableIdentifier' => 'mixed',
+        'resumableFilename' => $name,
+    ]);
+
+    $chunk(1, 'ok.txt')->assertOk();
+    $chunk(2, 'page.html')->assertStatus(422);
+    expectNothingStored();
+});
+
+it('does not trust the type the client declares', function (string $handler, string $name): void {
+    $path = $this->scratch.'/upload';
+    File::put($path, HTML);
+
+    sendFile($handler, new UploadedFile($path, $name, 'image/png', null, true))->assertStatus(422);
+    expectNothingStored();
+})->with('handlers')->with(['photo.png', 'page.html']);
+
+it('takes a missing file name pattern for the default', function (): void {
+    config(['chunked-upload.validation.filename_pattern' => null]);
+
+    sendFile('chunked', upload('a.png', png()))->assertOk();
 });
 
 it('checks the assembled content of a chunked upload and cleans up', function (): void {
@@ -263,6 +300,22 @@ it('lets the application open one active type on purpose', function (string $han
     expect(Media::query()->count())->toBe(1);
 })->with('handlers');
 
+it('has no setting that opens files a server may execute', function (string $handler, string $name): void {
+    $extension = trim(strtolower(pathinfo($name, PATHINFO_EXTENSION)));
+    config([
+        'chunked-upload.allowed_mime_types' => null,
+        'media-library.disallowed_extensions' => [],
+        'media-upload.types' => [...config('media-upload.types'), $extension => ['*'], 'php' => ['*']],
+        'media-upload.allow_active' => [$extension, 'php', 'svg', 'html'],
+    ]);
+
+    sendFile($handler, upload($name, 'plain text'))->assertStatus(422);
+    expectNothingStored();
+})->with('handlers')->with([
+    'a.php', 'a.PHP', 'a.php5', 'a.php7', 'a.phtml', 'a.pht', 'a.phar', 'a.phps', 'a.cgi', 'a.pl', 'a.asp', 'a.aspx', 'a.jsp', 'a.shtml',
+    'a.php.txt', 'a.phtml.jpg', '.htaccess', '.user.ini', 'web.config', 'WEB.CONFIG', "a.ph\u{200B}p", 'a.php ',
+]);
+
 it('applies the narrower chunked list to chunked uploads only', function (array $list): void {
     config(['chunked-upload.allowed_mime_types' => $list]);
 
@@ -279,6 +332,11 @@ it('checks files stored through request()->media()', function (): void {
     expectNothingStored();
     $this->post('/form', ['files' => [upload('a.png', png())]])->assertOk();
     expect(Media::query()->count())->toBe(1);
+
+    // A single file input sends the file itself, not a list.
+    $this->post('/form', ['files' => upload('page.html', HTML)], ['Accept' => 'application/json'])->assertStatus(422);
+    $this->post('/form', ['files' => upload('b.png', png())])->assertOk();
+    expect(Media::query()->count())->toBe(2);
 });
 
 it('refuses active types for direct-to-storage uploads', function (string $name, string $type): void {

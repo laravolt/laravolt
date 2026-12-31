@@ -116,7 +116,7 @@ class ChunkedUploadConfig
      */
     public static function getFilenamePattern(): string
     {
-        $pattern = config('chunked-upload.validation.filename_pattern', self::FILENAME_PATTERN);
+        $pattern = config('chunked-upload.validation.filename_pattern') ?? self::FILENAME_PATTERN;
 
         return $pattern === self::OLD_FILENAME_PATTERN ? self::FILENAME_PATTERN : $pattern;
     }

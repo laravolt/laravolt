@@ -22,11 +22,17 @@ final class UploadGuard
         'js', 'mjs', 'cjs', 'jse', 'vbs', 'vbe', 'wsf', 'swf', 'jar', 'appcache', 'webmanifest', 'manifest',
     ];
 
-    /** Extensions a web server may execute, wherever they are in the name. */
-    private const EXECUTABLE = '/^(php\d*|phtml?|pht|phps|phar|shtml?|stm|cgi|fcgi|pl|asp|aspx|ashx|asmx|cer|asa|jsp|jspx|jspf|cfm|htaccess|htpasswd)$/';
+    /**
+     * Extensions a web server may execute, wherever they are in the name.
+     * No setting opens these.
+     */
+    private const EXECUTABLE = '/^(php\d*|phtml?\d*|pht|phps|phpt|phar|shtml?|stm|cgi|fcgi|pl|asp|aspx|asa|asax|ascx|ashx|asmx|cer|cshtml|vbhtml|svc|soap|jsp|jspx|jspf|jspa|jsw|jsv|jhtml|cfml?|cfc|htaccess|htpasswd)$/';
+
+    /** Files that change how a web server or PHP treats their directory. */
+    private const SERVER_CONFIG = ['.htaccess', '.htpasswd', '.user.ini', 'php.ini', 'web.config'];
 
     /** Extensions that may be served as the encoding of the name before them. */
-    private const ENCODINGS = ['gz', 'z', 'br', 'bz2', 'xz', 'zst'];
+    private const ENCODINGS = ['gz', 'tgz', 'z', 'br', 'bz2', 'tbz2', 'xz', 'txz', 'zst'];
 
     private const ACTIVE_MIME = '~^(text/(html|xml|xsl|x-component|(x-)?(java|ecma|j|live)script[\d.]*|vbscript|cache-manifest)|application/(xml(-.+)?|xhtml.*|hta|(x-)?(java|ecma)script|x-httpd-.*|x-php|x-shockwave-flash|x-mimearchive|java-archive)|text/x-php|multipart/.*|message/rfc822|image/svg.*|.+\+xml)$~';
 
@@ -54,7 +60,8 @@ final class UploadGuard
         $accepted = array_map('strtolower', (array) self::types()[$extension]);
         $refusedAsActive = self::isActiveMimeType($mimeType) && ! in_array($extension, self::allowedActive(), true);
 
-        if ($mimeType === '' || $refusedAsActive || ! Str::is($accepted, $mimeType)) {
+        if ($mimeType === '' || $refusedAsActive || ! Str::is($accepted, $mimeType)
+            || ($mimeType === 'application/octet-stream' && self::startsWithTag($file->getPathname()))) {
             throw new UploadRejected('The content of this file does not match an accepted file type.');
         }
 
@@ -82,8 +89,8 @@ final class UploadGuard
     }
 
     /**
-     * Whether the name marks a file that can run as code, in the browser or on
-     * the server, and that the application did not open up.
+     * Whether the name marks a file that can run as code: on the server, or in
+     * the browser unless the application opened that type.
      */
     public static function isActiveName(string $filename): bool
     {
@@ -92,22 +99,23 @@ final class UploadGuard
             return true;
         }
 
-        $segments = array_map(
-            fn (string $segment): string => (string) preg_replace('/^\p{Z}+|\p{Z}+$/u', '', $segment),
-            array_slice(explode('.', self::normalize($filename)), 1)
-        );
-        if ($segments === []) {
-            return false;
+        $name = self::trim(self::normalize($filename));
+        if (in_array($name, self::SERVER_CONFIG, true)) {
+            return true;
         }
 
+        $segments = array_map([self::class, 'trim'], array_slice(explode('.', $name), 1));
         $last = array_key_last($segments);
-        $allowed = self::allowedActive();
 
         foreach ($segments as $position => $segment) {
-            $served = $position === $last || self::onlyEncodingsAfter($segments, $position);
-            $risky = preg_match(self::EXECUTABLE, $segment) === 1 || ($served && self::isActiveExtension($segment));
+            if (preg_match(self::EXECUTABLE, $segment) === 1) {
+                return true;
+            }
 
-            if ($risky && ! ($served && in_array($segment, $allowed, true))) {
+            // Earlier extensions count when the rest only names an encoding.
+            $served = $position === $last || array_diff(array_slice($segments, $position + 1), self::ENCODINGS) === [];
+
+            if ($served && self::isActiveExtension($segment) && ! in_array($segment, self::allowedActive(), true)) {
                 return true;
             }
         }
@@ -146,6 +154,11 @@ final class UploadGuard
         return array_change_key_case((array) config('media-upload.types', []), CASE_LOWER);
     }
 
+    private static function trim(string $name): string
+    {
+        return (string) preg_replace('/^\p{Z}+|\p{Z}+$/u', '', $name);
+    }
+
     private static function isActiveExtension(string $extension): bool
     {
         if (in_array($extension, self::ACTIVE, true)) {
@@ -159,14 +172,6 @@ final class UploadGuard
         }
 
         return false;
-    }
-
-    /**
-     * @param  array<int, string>  $segments
-     */
-    private static function onlyEncodingsAfter(array $segments, int $position): bool
-    {
-        return array_diff(array_slice($segments, $position + 1), self::ENCODINGS) === [];
     }
 
     private static function isNameSafe(mixed $filename): bool
@@ -192,6 +197,15 @@ final class UploadGuard
     private static function normalize(string $filename): string
     {
         return mb_strtolower((string) preg_replace('/\p{C}+/u', '', $filename));
+    }
+
+    /**
+     * Browsers guess the type of a file the web server has no type for, and
+     * take one that starts with a tag for a page, whatever follows.
+     */
+    private static function startsWithTag(string $path): bool
+    {
+        return preg_match('/^(\xEF\xBB\xBF)?[\s\x00]*</', (string) file_get_contents($path, false, null, 0, 4096)) === 1;
     }
 
     private static function detect(string $path): string

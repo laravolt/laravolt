@@ -261,7 +261,7 @@ php artisan vendor:publish --tag=laravolt-media-config
 ],
 ```
 
-HTML, SVG, XML and scripts are refused even when a list names them, because they run in the browser with the session of whoever opens them. If your application needs one, add it to `types` and to `allow_active`, and serve uploads from another domain, as downloads, or with a `Content-Security-Policy: sandbox` header:
+HTML, SVG, XML and scripts are refused even when a list names them, because they run in the browser with the session of whoever opens them. Files a web server may execute (PHP, CGI, ASP, JSP, `.htaccess` and the like) are always refused. If your application needs one of the browser types, add it to `types` and to `allow_active`, and serve uploads from another domain, as downloads, or with a `Content-Security-Policy: sandbox` header:
 
 ```php
 'types' => ['svg' => ['image/svg+xml'], /* ... */],
