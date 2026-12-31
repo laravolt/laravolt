@@ -1,5 +1,10 @@
 # Changelog
 
+## v7.0.1
+
+- The media endpoints and `request()->media($key)->store()` accept only real uploads. HTML, SVG, XML, scripts and server-side code are refused with a 422 response. Other types work as before. Files a web server may execute (PHP, CGI, ASP, JSP, `.htaccess`) are refused whatever the settings say. An application that needs one of the browser types, and serves uploads from another domain or as downloads, can open it with `config/media-upload.php`: `return ['allow_active' => ['svg']];`
+- Deleting media through the media endpoints needs a signed-in user who owns the media, or the application's `delete` ability for the media model.
+
 ## v7.0.0 — Stable
 
 _Released 2026-07-21._

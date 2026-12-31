@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Laravolt\Media\MediaHandler;
 
 use Exception;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
+use Laravolt\Media\MediaDeletion;
 use Laravolt\Media\Upload\ResumableHandler;
+use Laravolt\Media\Upload\UploadGuard;
+use Laravolt\Media\Upload\UploadRejected;
 use Laravolt\Platform\Models\Guest;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileCannotBeAdded;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -17,9 +19,12 @@ class ChunkedMediaHandler
 {
     public function __invoke(): JsonResponse
     {
-        $action = request('_action', 'upload');
-
-        return $this->{$action}();
+        return match (request('_action', 'upload')) {
+            'upload' => $this->upload(),
+            'status' => $this->status(),
+            'delete' => $this->delete(),
+            default => response()->json(['success' => false, 'message' => 'Unknown action'], 400),
+        };
     }
 
     /**
@@ -28,15 +33,19 @@ class ChunkedMediaHandler
     protected function upload(): JsonResponse
     {
         try {
-            if (! request()->hasFile('file') || ! request()->file('file')->isValid()) {
+            $chunk = request()->file('file');
+            if (! $chunk instanceof UploadedFile || ! $chunk->isValid()) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Upload missing file exception',
                 ], 400);
             }
 
+            // Refuse by name before a chunk is written.
+            UploadGuard::checkName(request()->input('resumableFilename', request()->input('filename', 'upload')));
+
             $handler = new ResumableHandler(request());
-            $handler->saveChunk(request()->file('file'));
+            $handler->saveChunk($chunk);
 
             if ($handler->isComplete()) {
                 $assembledPath = $handler->assembleChunks();
@@ -53,9 +62,11 @@ class ChunkedMediaHandler
 
                 try {
                     return $this->saveFile($uploadedFile);
-                } catch (Exception $e) {
-                    @unlink($assembledPath);
-                    throw $e;
+                } finally {
+                    // Still there when the file was refused.
+                    if (file_exists($assembledPath)) {
+                        unlink($assembledPath);
+                    }
                 }
             }
 
@@ -63,6 +74,8 @@ class ChunkedMediaHandler
                 'done' => $handler->getPercentageDone(),
                 'status' => true,
             ]);
+        } catch (UploadRejected $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], $e->status);
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
@@ -79,6 +92,8 @@ class ChunkedMediaHandler
         try {
             /** @var \Spatie\MediaLibrary\InteractsWithMedia $user */
             $user = auth()->user() ?? Guest::first();
+
+            UploadGuard::check($file);
 
             // Add the file to media collection
             $media = $user->addMedia($file->getPathname())
@@ -126,20 +141,22 @@ class ChunkedMediaHandler
      */
     protected function delete(): JsonResponse
     {
-        try {
-            /** @var Model */
-            $model = config('media-library.media_model');
-            /** @var Media */
-            $media = $model::query()->findOrFail(request('id'));
-            $media->delete();
+        /** @var class-string<Media> $model */
+        $model = config('media-library.media_model');
+        $id = request('id');
+        $media = is_scalar($id) ? $model::query()->find($id) : null;
 
-            return response()->json(['success' => true]);
-        } catch (Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage(),
-            ], 404);
+        if ($media === null) {
+            return response()->json(['success' => false, 'message' => 'Media not found'], 404);
         }
+
+        if (! MediaDeletion::allows($media)) {
+            return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
+        }
+
+        $media->delete();
+
+        return response()->json(['success' => true]);
     }
 
     /**

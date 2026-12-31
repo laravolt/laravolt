@@ -81,8 +81,7 @@ class ResumableHandler
      */
     public function assembleChunks(): string
     {
-        $safeFilename = basename($this->filename);
-        $finalPath = storage_path('app/chunks/'.$this->identifier.'_assembled_'.$safeFilename);
+        $finalPath = storage_path('app/chunks/'.$this->identifier.'_assembled_'.bin2hex(random_bytes(16)));
 
         $destination = fopen($finalPath, 'wb');
         if ($destination === false) {
