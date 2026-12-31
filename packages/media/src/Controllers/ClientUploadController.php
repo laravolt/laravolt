@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravolt\Media\ClientUploadConfig;
+use Laravolt\Media\Upload\UploadGuard;
 use Laravolt\Platform\Models\Guest;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -612,7 +613,7 @@ class ClientUploadController extends Controller
         }
 
         // Validate MIME type
-        if (! ClientUploadConfig::isMimeTypeValid($contentType)) {
+        if (! ClientUploadConfig::isMimeTypeValid($contentType) || $this->isActiveType($filename, $contentType)) {
             return 'File type not allowed';
         }
 
@@ -623,6 +624,22 @@ class ClientUploadController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * HTML, SVG, XML and scripts are refused whatever the lists say, unless the
+     * application opened the extension in media-upload.allow_active.
+     */
+    protected function isActiveType(string $filename, string $contentType): bool
+    {
+        if (UploadGuard::isActiveName($filename)) {
+            return true;
+        }
+
+        $extension = mb_strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+
+        return UploadGuard::isActiveMimeType($contentType)
+            && ! in_array($extension, UploadGuard::allowedActive(), true);
     }
 
     /**
@@ -644,6 +661,10 @@ class ClientUploadController extends Controller
 
         // Verify MIME type
         $actualMimeType = $disk->mimeType($key);
+        if ($actualMimeType && $this->isActiveType($key, $actualMimeType)) {
+            return 'File type not allowed';
+        }
+
         if ($actualMimeType && $actualMimeType !== $tokenData['content_type']) {
             // Allow some flexibility for MIME type detection
             if (! ClientUploadConfig::isMimeTypeValid($actualMimeType)) {

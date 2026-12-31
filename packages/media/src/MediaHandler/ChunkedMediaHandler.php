@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Laravolt\Media\MediaHandler;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Laravolt\Media\MediaDeletion;
+use Laravolt\Media\Upload\UploadGuard;
+use Laravolt\Media\Upload\UploadRejected;
 use Laravolt\Platform\Models\Guest;
 use Pion\Laravel\ChunkUpload\Exceptions\UploadMissingFileException;
 use Pion\Laravel\ChunkUpload\Handler\AbstractHandler;
@@ -20,9 +23,12 @@ class ChunkedMediaHandler
 {
     public function __invoke(): JsonResponse
     {
-        $action = request('_action', 'upload');
-
-        return $this->{$action}();
+        return match (request('_action', 'upload')) {
+            'upload' => $this->upload(),
+            'status' => $this->status(),
+            'delete' => $this->delete(),
+            default => response()->json(['success' => false, 'message' => 'Unknown action'], 400),
+        };
     }
 
     /**
@@ -31,6 +37,13 @@ class ChunkedMediaHandler
     protected function upload(): JsonResponse
     {
         try {
+            // Refuse by name before a chunk is written.
+            foreach (['resumableFilename', 'filename'] as $field) {
+                if (request()->has($field)) {
+                    UploadGuard::checkName(request()->input($field));
+                }
+            }
+
             // Create the file receiver
             $receiver = new FileReceiver('file', request(), HandlerFactory::classFromRequest(request()));
 
@@ -45,7 +58,25 @@ class ChunkedMediaHandler
             // Check if the upload has finished (in chunk mode it will send smaller files)
             if ($save->isFinished()) {
                 // Save the file and return any response you need, current example uses `move` function.
-                return $this->saveFile($save->getFile());
+                $file = $save->getFile();
+                // A name of its own, so a second request for the same upload
+                // cannot change the file between the check and the storage.
+                $file = new UploadedFile(
+                    $file->move($file->getPath(), bin2hex(random_bytes(16)))->getPathname(),
+                    $file->getClientOriginalName(),
+                    null,
+                    null,
+                    true
+                );
+
+                try {
+                    return $this->saveFile($file);
+                } finally {
+                    // Still there when the file was refused.
+                    if (file_exists($file->getPathname())) {
+                        unlink($file->getPathname());
+                    }
+                }
             }
 
             // We are in chunk mode, lets send the current progress
@@ -56,6 +87,8 @@ class ChunkedMediaHandler
                 'done' => $handler->getPercentageDone(),
                 'status' => true,
             ]);
+        } catch (UploadRejected $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], $e->status);
         } catch (UploadMissingFileException $e) {
             return response()->json([
                 'success' => false,
@@ -77,6 +110,8 @@ class ChunkedMediaHandler
         try {
             /** @var \Spatie\MediaLibrary\InteractsWithMedia $user */
             $user = auth()->user() ?? Guest::first();
+
+            UploadGuard::check($file);
 
             // Add the file to media collection
             $media = $user->addMedia($file->getPathname())
@@ -124,20 +159,22 @@ class ChunkedMediaHandler
      */
     protected function delete(): JsonResponse
     {
-        try {
-            /** @var Model */
-            $model = config('media-library.media_model');
-            /** @var Media */
-            $media = $model::query()->findOrFail(request('id'));
-            $media->delete();
+        /** @var class-string<Media> $model */
+        $model = config('media-library.media_model');
+        $id = request('id');
+        $media = is_scalar($id) ? $model::query()->find($id) : null;
 
-            return response()->json(['success' => true]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage(),
-            ], 404);
+        if ($media === null) {
+            return response()->json(['success' => false, 'message' => 'Media not found'], 404);
         }
+
+        if (! MediaDeletion::allows($media)) {
+            return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
+        }
+
+        $media->delete();
+
+        return response()->json(['success' => true]);
     }
 
     /**

@@ -51,7 +51,6 @@ return [
         'image/png',
         'image/gif',
         'image/webp',
-        'image/svg+xml',
         
         // Documents
         'application/pdf',
@@ -66,7 +65,6 @@ return [
         'text/plain',
         'text/csv',
         'application/json',
-        'application/xml',
         
         // Archives
         'application/zip',
