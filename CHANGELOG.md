@@ -1,5 +1,13 @@
 # Changelog
 
+## v8.4.4
+
+- Livewire 4.4.14 or newer is required. Older 4.x versions have a critical security problem in components with pagination, which every `TableView` uses ([GHSA-cj62-77f8-5j8p](https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p)).
+- Versions of `symfony/http-foundation` with the upload problem of CVE-2026-149603 are refused.
+- Media Library 11.23.15 or newer is required ([GHSA-3f3j-v7xc-j26j](https://github.com/spatie/laravel-medialibrary/security/advisories/GHSA-3f3j-v7xc-j26j)).
+- The form packages ask for Carbon 3.17 and the Laravel versions of the main package.
+- Update with `composer update laravolt/laravolt -W`, so that Composer may update these packages as well.
+
 ## v8.4.3
 
 - Lists sort only by declared names. `autoSort()` accepts a column marked `sortable()` in the table, a name in `$sortableColumns` of the model, or, without that property, a visible column of the table or of a relation method with a return type. Other names are ignored. To sort by a relation without a return type or by an alias, add the return type or list the name: `protected $sortableColumns = ['name', 'province.name'];`

@@ -34,12 +34,15 @@
         "laravolt/avatar": "^8.0.1",
         "lavary/laravel-menu": "^1.8.4",
         "livewire/blaze": "^1.0",
-        "livewire/livewire": "^4.4",
+        "livewire/livewire": "^4.4.14",
         "myclabs/deep-copy": "^1.13",
         "spatie/laravel-backup": "^10.3",
-        "spatie/laravel-medialibrary": "^11.23",
+        "spatie/laravel-medialibrary": "^11.23.15",
         "spatie/once": "^3.1.1",
         "symfony/html-sanitizer": "^7.4.23|^8.1.11"
+    },
+    "conflict": {
+        "symfony/http-foundation": "<7.4.27|>=8.0.0,<8.1.15|>=8.2.0,<8.2.2"
     },
     "require-dev": {
         "larastan/larastan": "^3.13",
