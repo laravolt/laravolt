@@ -13,9 +13,11 @@ use Laravolt\Suitable\Columns\MultipleValues;
 use Laravolt\Suitable\Columns\Raw;
 use Laravolt\Suitable\Columns\RestfulButton;
 use Laravolt\Ui\TableView;
+use Livewire\Attributes\Locked;
 
 class ResourceTable extends TableView
 {
+    #[Locked]
     public array $resource;
 
     protected $fields;

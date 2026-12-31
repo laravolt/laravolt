@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Laravolt\Ui;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Laravolt\Suitable\Columns\Column;
 use Laravolt\Suitable\Concerns\SourceResolver;
+use Laravolt\Suitable\SortableColumns;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Throwable;
 
 abstract class TableView extends Component
 {
@@ -178,6 +181,30 @@ abstract class TableView extends Component
         return [
             'sort' => $this->sort,
             'direction' => $this->direction,
+            'sortable' => new SortableColumns($this->declaredSortableColumns()),
         ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function declaredSortableColumns(): array
+    {
+        if ($this->sort === null || $this->sort === '') {
+            return [];
+        }
+
+        try {
+            $columns = $this->columns();
+        } catch (Throwable $e) {
+            // columns() may need the data that is still being built.
+            return [];
+        }
+
+        return collect($columns)
+            ->filter(fn ($column) => $column instanceof Column && $column->isSortable())
+            ->map(fn (Column $column) => (string) $column->getSortableColumn())
+            ->values()
+            ->all();
     }
 }

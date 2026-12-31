@@ -9,6 +9,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravolt\Suitable\SortableColumns;
 use Laravolt\Support\Mixin\QueryBuilderMixin;
 use Laravolt\Support\Mixin\StrMixin;
 
@@ -25,6 +26,35 @@ class SupportServiceProvider extends ServiceProvider
     {
         Builder::mixin(new QueryBuilderMixin);
         Str::mixin(new StrMixin);
+
+        // Macros win over scopes, so a model with its own scope keeps using that.
+        EloquentBuilder::macro('autoFilter', function (...$arguments) {
+            if ($this->hasNamedScope('autoFilter')) {
+                return $this->callNamedScope('autoFilter', $arguments);
+            }
+
+            if (request('filter')) {
+                $columns = is_array($arguments[0] ?? null) ? $arguments[0] : SortableColumns::ofQuery($this);
+                $this->getQuery()->autoFilter($columns);
+            }
+
+            return $this;
+        });
+
+        EloquentBuilder::macro('autoSort', function (...$arguments) {
+            if ($this->hasNamedScope('autoSort')) {
+                return $this->callNamedScope('autoSort', $arguments);
+            }
+
+            $sortByKey = $arguments[0] ?? 'sort';
+
+            if (is_string($sortByKey) && request()->input($sortByKey)) {
+                $columns = is_array($arguments[2] ?? null) ? $arguments[2] : SortableColumns::ofQuery($this);
+                $this->getQuery()->autoSort($sortByKey, $arguments[1] ?? 'direction', $columns);
+            }
+
+            return $this;
+        });
 
         EloquentBuilder::macro('whereLike', function ($attributes, ?string $searchTerm) {
             if ($searchTerm === null || mb_trim($searchTerm) === '') {

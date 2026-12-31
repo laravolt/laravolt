@@ -16,6 +16,13 @@ trait CanGenerateOptionsFromDb
 
     protected $displayColumn = 'name';
 
+    /**
+     * The query with its placeholder filled in, as SQL text and bindings.
+     *
+     * @var array{0: string, 1: list<string>}|null
+     */
+    protected $boundQuery;
+
     public function connection(?string $connection)
     {
         if ($connection) {
@@ -65,7 +72,8 @@ trait CanGenerateOptionsFromDb
         $options = [];
 
         if ($this->query) {
-            $data = DB::connection($this->getConnection())->select($this->query);
+            [$query, $bindings] = $this->boundQuery ?? [$this->query, []];
+            $data = DB::connection($this->getConnection())->select($query, $bindings);
             $options = collect($data)->mapWithKeys(function ($item) use ($keyColumn, $valueColumn) {
                 $item = (array) $item;
 
