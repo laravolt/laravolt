@@ -285,13 +285,13 @@ function sendChunk(string $identifier, array $overrides = []): Illuminate\Testin
     return test()->post('/media/chunk', array_merge([
         'handler' => 'chunked',
         '_action' => 'upload',
-        'file' => UploadedFile::fake()->createWithContent('part.bin', str_repeat('x', 1024)),
+        'file' => UploadedFile::fake()->createWithContent('part.txt', str_repeat('x', 1024)),
         'resumableChunkNumber' => 1,
         'resumableTotalChunks' => 2,
         'resumableChunkSize' => 1024,
         'resumableTotalSize' => 2048,
         'resumableIdentifier' => $identifier,
-        'resumableFilename' => 'part.bin',
+        'resumableFilename' => 'part.txt',
     ], $overrides));
 }
 

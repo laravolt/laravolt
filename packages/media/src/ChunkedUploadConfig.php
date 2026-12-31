@@ -4,8 +4,17 @@ declare(strict_types=1);
 
 namespace Laravolt\Media;
 
+use Illuminate\Support\Str;
+use Symfony\Component\Mime\MimeTypes;
+
 class ChunkedUploadConfig
 {
+    /** Accepts names in any script; separators and control characters are out. */
+    private const FILENAME_PATTERN = '/^[^\x00-\x1F\x7F\/\\\\]+$/u';
+
+    /** The default before 8.4.2. It was never applied and refuses names such as "Résumé, final.pdf". */
+    private const OLD_FILENAME_PATTERN = '/^[a-zA-Z0-9._\-\s()]+$/';
+
     /**
      * Get the default chunk size in bytes
      */
@@ -107,7 +116,9 @@ class ChunkedUploadConfig
      */
     public static function getFilenamePattern(): string
     {
-        return config('chunked-upload.validation.filename_pattern', '/^[a-zA-Z0-9._\-\s()]+$/');
+        $pattern = config('chunked-upload.validation.filename_pattern', self::FILENAME_PATTERN);
+
+        return $pattern === self::OLD_FILENAME_PATTERN ? self::FILENAME_PATTERN : $pattern;
     }
 
     /**
@@ -239,6 +250,24 @@ class ChunkedUploadConfig
     {
         $allowedTypes = static::getAllowedMimeTypes();
         return $allowedTypes === null || in_array($mimeType, $allowedTypes, true);
+    }
+
+    /**
+     * Whether allowed_mime_types names one of the types an extension stands
+     * for. "image/*" matches every image type.
+     */
+    public static function isExtensionValid(string $extension): bool
+    {
+        $allowedTypes = static::getAllowedMimeTypes();
+
+        if ($allowedTypes === null) {
+            return true;
+        }
+
+        // Patterns only look at the main type: aliases are odd ("image/pdf").
+        $mimeTypes = MimeTypes::getDefault()->getMimeTypes($extension);
+
+        return array_intersect($mimeTypes, $allowedTypes) !== [] || Str::is($allowedTypes, $mimeTypes[0] ?? '');
     }
 
     /**

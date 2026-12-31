@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Laravolt\Media;
 
 use Illuminate\Support\Arr;
+use Illuminate\Validation\ValidationException;
+use Laravolt\Media\Upload\UploadGuard;
+use Laravolt\Media\Upload\UploadRejected;
 use Laravolt\Platform\Models\Guest;
 
 class MediaInputBag
@@ -45,6 +48,15 @@ class MediaInputBag
         $key = $this->key;
         $files = request()->file($key) ?? [];
         $media = [];
+
+        try {
+            foreach ($files as $file) {
+                UploadGuard::check($file);
+            }
+        } catch (UploadRejected $e) {
+            throw ValidationException::withMessages([$key => $e->getMessage()]);
+        }
+
         foreach ($files as $file) {
             $media[] = $this->holder->addMedia($file)->toMediaCollection($collection);
         }

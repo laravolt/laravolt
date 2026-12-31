@@ -43,8 +43,9 @@ return [
     | Allowed File Types
     |--------------------------------------------------------------------------
     |
-    | Array of allowed MIME types for chunked uploads.
-    | Set to null to allow all file types (not recommended).
+    | Array of allowed MIME types for chunked uploads. This can only narrow the
+    | list in media-upload.php, which applies to every upload endpoint.
+    | Set to null to use that list as it is.
     |
     */
     'allowed_mime_types' => [
@@ -53,7 +54,12 @@ return [
         'image/png',
         'image/gif',
         'image/webp',
-        'image/svg+xml',
+        'image/avif',
+        'image/heic',
+        'image/heif',
+        'image/bmp',
+        'image/tiff',
+        'image/vnd.microsoft.icon',
         // Documents
         'application/pdf',
         'application/msword',
@@ -62,25 +68,33 @@ return [
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'application/vnd.ms-powerpoint',
         'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'application/vnd.oasis.opendocument.text',
+        'application/vnd.oasis.opendocument.spreadsheet',
+        'application/vnd.oasis.opendocument.presentation',
+        'application/rtf',
         // Text files
         'text/plain',
         'text/csv',
         'application/json',
-        'application/xml',
         // Archives
         'application/zip',
         'application/x-rar-compressed',
         'application/x-tar',
         'application/gzip',
+        'application/x-7z-compressed',
         // Audio
         'audio/mpeg',
         'audio/wav',
         'audio/ogg',
+        'audio/mp4',
         // Video
         'video/mp4',
         'video/avi',
         'video/quicktime',
         'video/x-msvideo',
+        'video/webm',
+        'video/x-matroska',
+        'video/x-m4v',
     ],
 
     /*
@@ -219,7 +233,7 @@ return [
         | Helps prevent directory traversal and other security issues.
         |
         */
-        'filename_pattern' => '/^[a-zA-Z0-9._\-\s()]+$/',
+        'filename_pattern' => '/^[^\x00-\x1F\x7F\/\\\\]+$/u',
     ],
 
     /*

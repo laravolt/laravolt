@@ -243,7 +243,42 @@ $request->validate([
 ]);
 ```
 
-### File Type Validation
+### Accepted File Types
+
+Every file sent to the media endpoints, or stored with `request()->media($key)->store()`, is checked on the server before it enters the media library. Both the file extension and the content of the file must be on the list in `config/media-upload.php`. A refused file gets a 422 response with a `message`.
+
+The list covers common images, documents, archives, audio and video. To accept another type, publish the config and add it:
+
+```bash
+php artisan vendor:publish --tag=laravolt-media-config
+```
+
+```php
+// config/media-upload.php
+'types' => [
+    // ...
+    'dwg' => ['image/vnd.dwg', 'application/octet-stream'],
+],
+```
+
+HTML, SVG, XML and scripts are refused even when a list names them, because they run in the browser with the session of whoever opens them. If your application needs one, add it to `types` and to `allow_active`, and serve uploads from another domain, as downloads, or with a `Content-Security-Policy: sandbox` header:
+
+```php
+'types' => ['svg' => ['image/svg+xml'], /* ... */],
+'allow_active' => ['svg'],
+```
+
+`allowed_mime_types` in `config/chunked-upload.php` can narrow the list further for chunked uploads. `config/client-upload.php` has its own lists for direct-to-storage uploads; `allow_active` applies there too.
+
+#### Upgrading to 8.4.2
+
+- SVG and XML uploads, including an SVG logo uploaded on the settings page, are refused until you open them as shown above. Files already stored are not touched.
+- Files with an extension outside the list are refused. Check which extensions your users upload and add the missing ones.
+- An `.xls` file that is really an HTML table (a common export shortcut) is refused. Export real `.xlsx` or `.csv` instead.
+- The media endpoints answer 422 for a refused file. The redactor handler used to answer 200 with an `error` key; it now answers 422 with `error` and `message`.
+- `allowed_mime_types` in `config/chunked-upload.php` was not applied before and now is. If you published that file, make sure it names what your users upload.
+
+### Extra Validation
 
 ```php
 $request->validate([

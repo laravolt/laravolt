@@ -103,6 +103,8 @@ Create a simple HTML page:
 ],
 ```
 
+This list narrows the one in `config/media-upload.php`, which applies to every upload. A type must be on both.
+
 ### Increase Maximum File Size
 
 ```php

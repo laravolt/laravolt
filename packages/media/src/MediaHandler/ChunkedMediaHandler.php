@@ -7,9 +7,12 @@ namespace Laravolt\Media\MediaHandler;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
+use Laravolt\Media\ChunkedUploadConfig;
 use Laravolt\Media\MediaDeletion;
 use Laravolt\Media\Upload\ResumableHandler;
+use Laravolt\Media\Upload\UploadGuard;
 use Laravolt\Media\Upload\UploadLimitExceeded;
+use Laravolt\Media\Upload\UploadRejected;
 use Laravolt\Platform\Models\Guest;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileCannotBeAdded;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -32,21 +35,26 @@ class ChunkedMediaHandler
     protected function upload(): JsonResponse
     {
         try {
-            if (! request()->hasFile('file') || ! request()->file('file')->isValid()) {
+            $chunk = request('file');
+            if ($chunk === null) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Upload missing file exception',
                 ], 400);
             }
 
+            if (! $chunk instanceof UploadedFile || ! $chunk->isValid()) {
+                throw new UploadRejected('No valid file was uploaded.');
+            }
+
+            // Refuse by name before the first chunk is written.
+            $filename = $this->acceptedFilename($chunk);
+
             $handler = new ResumableHandler(request());
-            $handler->saveChunk(request()->file('file'));
+            $handler->saveChunk($chunk);
 
             if ($handler->isComplete()) {
                 $assembledPath = $handler->assembleChunks();
-                $rawFilename = request()->input('resumableFilename', request()->input('filename', 'upload'));
-                $filename = basename($rawFilename);
-
                 $uploadedFile = new UploadedFile(
                     $assembledPath,
                     $filename,
@@ -57,9 +65,11 @@ class ChunkedMediaHandler
 
                 try {
                     return $this->saveFile($uploadedFile);
-                } catch (Exception $e) {
-                    @unlink($assembledPath);
-                    throw $e;
+                } finally {
+                    // Still there when the file was refused.
+                    if (file_exists($assembledPath)) {
+                        unlink($assembledPath);
+                    }
                 }
             }
 
@@ -67,7 +77,7 @@ class ChunkedMediaHandler
                 'done' => $handler->getPercentageDone(),
                 'status' => true,
             ]);
-        } catch (UploadLimitExceeded $e) {
+        } catch (UploadLimitExceeded|UploadRejected $e) {
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage(),
@@ -81,6 +91,32 @@ class ChunkedMediaHandler
     }
 
     /**
+     * The name the upload will be stored under.
+     *
+     * @throws UploadRejected
+     */
+    protected function acceptedFilename(UploadedFile $chunk): string
+    {
+        $filename = request()->input('resumableFilename', request()->input('filename', $chunk->getClientOriginalName()));
+        if (! is_string($filename)) {
+            throw new UploadRejected('The file name is not valid.');
+        }
+
+        $filename = basename($filename);
+        $extension = UploadGuard::checkName($filename);
+
+        if (! ChunkedUploadConfig::isFilenameValid($filename)) {
+            throw new UploadRejected('The file name is not valid.');
+        }
+
+        if (! ChunkedUploadConfig::isExtensionValid($extension)) {
+            throw new UploadRejected('This file type is not accepted.');
+        }
+
+        return $filename;
+    }
+
+    /**
      * Save the final assembled file to media library
      */
     protected function saveFile($file): JsonResponse
@@ -89,16 +125,13 @@ class ChunkedMediaHandler
             /** @var \Spatie\MediaLibrary\InteractsWithMedia $user */
             $user = auth()->user() ?? Guest::first();
 
+            UploadGuard::check($file);
+
             // Add the file to media collection
             $media = $user->addMedia($file->getPathname())
                 ->usingName($file->getClientOriginalName())
                 ->usingFileName($file->getClientOriginalName())
                 ->toMediaCollection();
-
-            // Clean up the temporary file
-            if (file_exists($file->getPathname())) {
-                unlink($file->getPathname());
-            }
 
             $response = [
                 'success' => true,

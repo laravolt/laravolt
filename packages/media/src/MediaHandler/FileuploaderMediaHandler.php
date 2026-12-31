@@ -6,6 +6,8 @@ namespace Laravolt\Media\MediaHandler;
 
 use Illuminate\Database\Eloquent\Model;
 use Laravolt\Media\MediaDeletion;
+use Laravolt\Media\Upload\UploadGuard;
+use Laravolt\Media\Upload\UploadRejected;
 use Laravolt\Platform\Models\Guest;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileCannotBeAdded;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -27,7 +29,12 @@ class FileuploaderMediaHandler
         $user = auth()->user() ?? Guest::first();
 
         try {
-            $media = $user->addMediaFromRequest(request('_key'))->toMediaCollection();
+            $key = request('_key');
+            $file = is_string($key) ? request()->file($key) : null;
+            // A multiple file input sends a list; this endpoint stores one file.
+            $file = UploadGuard::check(is_array($file) ? reset($file) : $file);
+
+            $media = $user->addMedia($file)->toMediaCollection();
 
             $response = [
                 'success' => true,
@@ -45,6 +52,8 @@ class FileuploaderMediaHandler
                     ],
                 ],
             ];
+        } catch (UploadRejected $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], $e->status);
         } catch (FileCannotBeAdded $e) {
             $response = [
                 'success' => false,
@@ -52,9 +61,9 @@ class FileuploaderMediaHandler
             ];
 
             report($e);
-        } finally {
-            return response()->json($response);
         }
+
+        return response()->json($response);
     }
 
     protected function delete()

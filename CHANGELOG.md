@@ -1,5 +1,9 @@
 # Changelog
 
+## v8.4.2
+
+- The media endpoints and `request()->media($key)->store()` check every file on the server: only real uploads, with an extension and content on the list in the new `config/media-upload.php`. SVG, XML, HTML and scripts are refused unless the application opens them. See "Upgrading to 8.4.2" in `packages/media/README.md`.
+
 ## v8.0.0
 
 ### Breaking

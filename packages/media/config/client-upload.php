@@ -115,7 +115,6 @@ return [
         'image/png',
         'image/gif',
         'image/webp',
-        'image/svg+xml',
 
         // Documents
         'application/pdf',
@@ -130,7 +129,6 @@ return [
         'text/plain',
         'text/csv',
         'application/json',
-        'application/xml',
 
         // Archives
         'application/zip',
@@ -161,9 +159,9 @@ return [
     |
     */
     'allowed_extensions' => [
-        'jpg', 'jpeg', 'png', 'gif', 'webp', 'svg',
+        'jpg', 'jpeg', 'png', 'gif', 'webp',
         'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
-        'txt', 'csv', 'json', 'xml',
+        'txt', 'csv', 'json',
         'zip', 'rar', 'tar', 'gz',
         'mp3', 'wav', 'ogg',
         'mp4', 'avi', 'mov', 'webm',

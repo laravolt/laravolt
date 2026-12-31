@@ -18,6 +18,7 @@ class ServiceProvider extends BaseServiceProvider
 {
     public function register()
     {
+        $this->mergeConfigFrom(__DIR__.'/../config/media-upload.php', 'media-upload');
         $this->mergeConfigFrom(__DIR__.'/../config/chunked-upload.php', 'chunked-upload');
         $this->mergeConfigFrom(__DIR__.'/../config/client-upload.php', 'client-upload');
     }
@@ -58,6 +59,7 @@ class ServiceProvider extends BaseServiceProvider
     {
         if ($this->app->runningInConsole()) {
             $this->publishes([
+                __DIR__.'/../config/media-upload.php' => config_path('media-upload.php'),
                 __DIR__.'/../config/chunked-upload.php' => config_path('chunked-upload.php'),
                 __DIR__.'/../config/client-upload.php' => config_path('client-upload.php'),
             ], 'laravolt-media-config');
