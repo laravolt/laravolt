@@ -5,6 +5,7 @@ namespace Laravolt\SemanticForm\Elements;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
+use Laravolt\SemanticForm\DbProxyQuery;
 use Laravolt\SemanticForm\Traits\CanGenerateOptionsFromDb;
 
 class DropdownDB extends Select
@@ -22,7 +23,7 @@ class DropdownDB extends Select
         $this->setupDependency();
         $this->data('class', $this->getAttribute('class'));
 
-        if (! $this->ajax && ! Str::contains($this->query, ['%s', '%1$s'])) {
+        if (! $this->ajax && ($this->boundQuery || ! Str::contains($this->query, ['%s', '%1$s']))) {
             $this->options = $this->getOptionsFromDb();
         }
     }
@@ -97,9 +98,8 @@ class DropdownDB extends Select
             // maka child dropdown otomatis di-populate juga options-nya
             $dependencyValue = old($this->dependency) ?? $this->dependencyValue;
 
-            if ($dependencyValue) {
-                $query = sprintf($this->query, $dependencyValue);
-                $this->query($query);
+            if ($dependencyValue && ! is_array($dependencyValue)) {
+                $this->boundQuery = DbProxyQuery::bind($this->query, (string) $dependencyValue);
             }
         }
     }

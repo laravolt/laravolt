@@ -26,7 +26,7 @@ trait AutoSort
             $direction = filter_var($payload->get('asc'), FILTER_VALIDATE_BOOLEAN) ? 'asc' : 'desc';
         }
 
-        if (Arr::get($payload, $sortByKey)) {
+        if ($this->allowsSortBy(Arr::get($payload, $sortByKey), $payload->get('sortable'))) {
             $columnQueryString = $column = Arr::get($payload, $sortByKey);
             if (Str::contains($columnQueryString, '.')) {
                 $relationName = Str::beforeLast($columnQueryString, '.');
@@ -37,5 +37,25 @@ trait AutoSort
                 $query->orderBy($column, $direction);
             }
         }
+    }
+
+    /**
+     * Names that are not declared as sortable are ignored.
+     */
+    private function allowsSortBy($name, $declared): bool
+    {
+        if (! is_string($name) || $name === '') {
+            return false;
+        }
+
+        if ($declared instanceof SortableColumns && $declared->has($name)) {
+            return true;
+        }
+
+        if (isset($this->sortableColumns)) {
+            return in_array($name, (array) $this->sortableColumns, true);
+        }
+
+        return SortableColumns::modelAllows($this, $name);
     }
 }
