@@ -109,7 +109,7 @@ jobs:
         with:
           pattern: shots-*
 
-      - run: sudo apt-get install -y imagemagick >/dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y imagemagick >/dev/null
 
       - name: Compare
         run: |
