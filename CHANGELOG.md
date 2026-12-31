@@ -1,4 +1,12 @@
 # Changelog Laravolt Versi 5
+## v5.5.2
+
+- Lists sort only by declared names. `autoSort()` accepts a column marked `sortable()` in a Livewire table, a name in `$sortableColumns` of the model, or, without that property, a visible column of the table or of a relation method with a return type. Other names are ignored. To sort by a relation without a return type or by an alias, add the return type or list the name: `protected $sortableColumns = ['name', 'province.name'];`
+- `autoFilter()` and `autoSort()` on a model without the traits use only its visible columns. On `DB::table()` both need the list of columns: `autoFilter(['name', 'roles.name'])` and `autoSort('sort', 'direction', ['name'])`. Search terms in `whereLike()` are bound parameters.
+- `dropdownDB()` passes the search term and the value of the parent field as bound parameters. Templates must use `%s`.
+- The settings page requires the `laravolt::manage-settings` permission, as its menu entry already did. Holders of `*` keep access.
+- The `resource` property of the auto-crud table cannot be changed by the browser.
+
 ## v5.5.1
 
 - The media endpoints and `request()->media($key)->store()` accept only real uploads. HTML, SVG, XML, scripts and server-side code are refused with a 422 response. Other types work as before. Files a web server may execute (PHP, CGI, ASP, JSP, `.htaccess`) are refused whatever the settings say. An application that needs one of the browser types, and serves uploads from another domain or as downloads, can open it with `config/media-upload.php`: `return ['allow_active' => ['svg']];`
