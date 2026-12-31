@@ -70,8 +70,11 @@ class FileuploaderMediaHandler
     {
         /** @var Model */
         $model = config('media-library.media_model');
+        $id = request('id');
+        abort_unless(is_scalar($id), 404);
+
         /** @var Media */
-        $media = $model::query()->findOrFail(request('id'));
+        $media = $model::query()->findOrFail($id);
 
         if (! MediaDeletion::allows($media)) {
             return response()->json(false, 403);

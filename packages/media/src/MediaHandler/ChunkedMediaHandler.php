@@ -177,7 +177,8 @@ class ChunkedMediaHandler
     {
         /** @var class-string<Media> $model */
         $model = config('media-library.media_model');
-        $media = $model::query()->find(request('id'));
+        $id = request('id');
+        $media = is_scalar($id) ? $model::query()->find($id) : null;
 
         if ($media === null) {
             return response()->json(['success' => false, 'message' => 'Media not found'], 404);

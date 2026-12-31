@@ -100,11 +100,13 @@ final class UploadGuard
         }
 
         $name = self::trim(self::normalize($filename));
-        if (in_array($name, self::SERVER_CONFIG, true)) {
+        if (in_array(rtrim(self::cut($name), '. '), self::SERVER_CONFIG, true)) {
             return true;
         }
 
-        $segments = array_map([self::class, 'trim'], array_slice(explode('.', $name), 1));
+        // Empty segments come from trailing dots, which Windows drops.
+        $segments = array_map([self::class, 'cut'], array_slice(explode('.', $name), 1));
+        $segments = array_values(array_filter($segments, 'strlen'));
         $last = array_key_last($segments);
 
         foreach ($segments as $position => $segment) {
@@ -152,6 +154,14 @@ final class UploadGuard
     private static function types(): array
     {
         return array_change_key_case((array) config('media-upload.types', []), CASE_LOWER);
+    }
+
+    /**
+     * Some servers read "a.php;.jpg", "a.php::$DATA" and "a.php%00.jpg" as "a.php".
+     */
+    private static function cut(string $name): string
+    {
+        return self::trim((string) preg_replace('/[:;%].*$/s', '', $name));
     }
 
     private static function trim(string $name): string

@@ -249,6 +249,14 @@ it('takes a missing file name pattern for the default', function (): void {
     sendFile('chunked', upload('a.png', png()))->assertOk();
 });
 
+it('answers a list of ids with not found', function (string $handler): void {
+    $this->post('/media/media', ['handler' => $handler, '_action' => 'delete', 'id' => [1, 2]])->assertNotFound();
+})->with(['fileuploader', 'chunked']);
+
+it('keeps ordinary names with punctuation', function (string $name): void {
+    sendFile('fileuploader', upload($name, "%PDF-1.4\n"))->assertOk();
+})->with(['Diskon 10.5%.pdf', 'Bab 2; PHP dasar.pdf', 'Pukul 10:30.pdf', 'v1.2 (final).pdf', 'php.pdf', 'Surat No.12; revisi.pdf']);
+
 it('checks the assembled content of a chunked upload and cleans up', function (): void {
     $this->actingAs(Laravolt\Platform\Models\User::query()->forceCreate(['name' => 'Up', 'email' => 'up@example.test', 'password' => 'secret']));
 
@@ -313,6 +321,8 @@ it('has no setting that opens files a server may execute', function (string $han
     expectNothingStored();
 })->with('handlers')->with([
     'a.php', 'a.PHP', 'a.php5', 'a.php7', 'a.phtml', 'a.pht', 'a.phar', 'a.phps', 'a.cgi', 'a.pl', 'a.asp', 'a.aspx', 'a.jsp', 'a.shtml',
+    'a.php;.jpg', 'a.asp;.jpg', 'a.Php5;.jpg', 'a.htaccess;.jpg', 'a.php%00.jpg', 'a.php::$DATA', 'a.php:', 'a.php;', 'a.php.', 'a.php. .',
+    'web.config.', 'web.config;', 'web.config;.jpg', 'web.config::$DATA', '.user.ini.', '.user.ini;', '.htaccess;', 'php.ini.',
     'a.php.txt', 'a.phtml.jpg', '.htaccess', '.user.ini', 'web.config', 'WEB.CONFIG', "a.ph\u{200B}p", 'a.php ',
 ]);
 
