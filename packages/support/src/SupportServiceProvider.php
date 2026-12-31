@@ -7,9 +7,9 @@ namespace Laravolt\Support;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravolt\Suitable\SortableColumns;
 use Laravolt\Support\Mixin\QueryBuilderMixin;
 use Laravolt\Support\Mixin\StrMixin;
 
@@ -29,12 +29,41 @@ class SupportServiceProvider extends ServiceProvider
         Builder::mixin(new QueryBuilderMixin());
         Str::mixin(new StrMixin());
 
+        // Macros win over scopes, so a model with its own scope keeps using that.
+        EloquentBuilder::macro('autoFilter', function (...$arguments) {
+            if ($this->hasNamedScope('autoFilter')) {
+                return $this->callNamedScope('autoFilter', $arguments);
+            }
+
+            if (request('filter')) {
+                $columns = is_array($arguments[0] ?? null) ? $arguments[0] : SortableColumns::ofQuery($this);
+                $this->getQuery()->autoFilter($columns);
+            }
+
+            return $this;
+        });
+
+        EloquentBuilder::macro('autoSort', function (...$arguments) {
+            if ($this->hasNamedScope('autoSort')) {
+                return $this->callNamedScope('autoSort', $arguments);
+            }
+
+            $sortByKey = $arguments[0] ?? 'sort';
+
+            if (is_string($sortByKey) && request()->input($sortByKey)) {
+                $columns = is_array($arguments[2] ?? null) ? $arguments[2] : SortableColumns::ofQuery($this);
+                $this->getQuery()->autoSort($sortByKey, $arguments[1] ?? 'direction', $columns);
+            }
+
+            return $this;
+        });
+
         EloquentBuilder::macro('whereLike', function ($attributes, ?string $searchTerm) {
             if ($searchTerm === null || trim($searchTerm) === '') {
                 return $this;
             }
 
-            $searchTerm = trim(DB::getPdo()->quote((strtolower($searchTerm))), "'");
+            $searchTerm = strtolower($searchTerm);
             $this->where(function (EloquentBuilder $query) use ($attributes, $searchTerm) {
                 foreach (Arr::wrap($attributes) as $attribute) {
                     $query->when(
@@ -45,11 +74,7 @@ class SupportServiceProvider extends ServiceProvider
                             $query->orWhereHas(
                                 $relationName,
                                 function (EloquentBuilder $query) use ($relationAttribute, $searchTerm) {
-                                    $query->whereRaw(sprintf(
-                                        "LOWER(%s) LIKE '%%%s%%'",
-                                        $relationAttribute,
-                                        $searchTerm
-                                    ));
+                                    $query->whereRaw(sprintf('LOWER(%s) LIKE ?', $relationAttribute), ["%$searchTerm%"]);
                                 }
                             );
                         },
@@ -58,12 +83,7 @@ class SupportServiceProvider extends ServiceProvider
                             if (Str::contains($attribute, '->')) {
                                 $query->orWhere($attribute, 'ilike', "%$searchTerm%");
                             } else {
-                                $query->orWhereRaw(sprintf(
-                                    "LOWER(%s.%s) LIKE '%%%s%%'",
-                                    $table,
-                                    $attribute,
-                                    $searchTerm
-                                ));
+                                $query->orWhereRaw(sprintf('LOWER(%s.%s) LIKE ?', $table, $attribute), ["%$searchTerm%"]);
                             }
                         }
                     );

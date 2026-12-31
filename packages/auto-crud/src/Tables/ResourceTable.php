@@ -20,6 +20,14 @@ class ResourceTable extends TableView
 
     protected $fields;
 
+    /**
+     * The definition is set by the server; the browser cannot change it.
+     */
+    public function updatingResource(): void
+    {
+        abort(403);
+    }
+
     public function data()
     {
         $transformer = new SchemaTransformer($this->resource);

@@ -6,7 +6,6 @@ namespace Laravolt\Support\Mixin;
 
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 
 class QueryBuilderMixin
 {
@@ -26,10 +25,10 @@ class QueryBuilderMixin
     {
         return function ($attributes, ?string $searchTerm) {
             if ($searchTerm) {
-                $searchTerm = trim(DB::getPdo()->quote((strtolower($searchTerm))), "'");
+                $searchTerm = strtolower($searchTerm);
                 $this->where(function (Builder $query) use ($attributes, $searchTerm) {
                     foreach (Arr::wrap($attributes) as $column) {
-                        $query->orWhereRaw(sprintf("LOWER(%s) LIKE '%%%s%%'", $column, $searchTerm));
+                        $query->orWhereRaw(sprintf('LOWER(%s) LIKE ?', $column), ["%$searchTerm%"]);
                     }
                 });
             }
@@ -38,11 +37,17 @@ class QueryBuilderMixin
         };
     }
 
+    /**
+     * Filter names come from the request, so only the listed columns are used.
+     * An Eloquent query without a list uses the visible columns of the model.
+     */
     public function autoFilter()
     {
-        return function () {
-            foreach (request('filter', []) as $column => $value) {
-                if ($value) {
+        return function ($columns = null) {
+            $columns = is_array($columns) ? $columns : [];
+
+            foreach (Arr::wrap(request('filter', [])) as $column => $value) {
+                if (is_scalar($value) && $value && in_array((string) $column, $columns, true)) {
                     $this->whereLike($column, $value);
                 }
             }
@@ -51,14 +56,17 @@ class QueryBuilderMixin
         };
     }
 
+    /**
+     * The sort name comes from the request, so only the listed columns are used.
+     * An Eloquent query without a list uses the visible columns of the model.
+     */
     public function autoSort()
     {
-        return function ($sortByKey = 'sort', $sortDirectionKey = 'direction') {
-            $direction = request()->get($sortDirectionKey, 'asc');
+        return function ($sortByKey = 'sort', $sortDirectionKey = 'direction', $columns = null) {
+            $column = is_string($sortByKey) ? request()->input($sortByKey) : null;
 
-            if (request()->has($sortByKey)) {
-                $column = request()->get($sortByKey);
-                $this->orderBy($column, $direction);
+            if (is_string($column) && in_array($column, is_array($columns) ? $columns : [], true)) {
+                $this->orderBy($column, request()->input($sortDirectionKey, 'asc'));
             }
 
             return $this;
