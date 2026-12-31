@@ -36,13 +36,16 @@
         "laravolt/avatar": "^6.1",
         "lavary/laravel-menu": "^1.8.4",
         "livewire/blaze": "^1.0",
-        "livewire/livewire": "^4.0",
+        "livewire/livewire": "^4.4.14",
         "myclabs/deep-copy": "^1.13",
         "spatie/laravel-backup": "^9.2.7|^10.0",
         "spatie/laravel-medialibrary": "^11.12.6",
         "spatie/laravel-web-tinker": "^1.10.1",
         "spatie/once": "^3.1.1",
         "spaze/phpstan-disallowed-calls": "^4.6"
+    },
+    "conflict": {
+        "symfony/http-foundation": "<7.4.27|>=8.0.0,<8.1.15|>=8.2.0,<8.2.2"
     },
     "require-dev": {
         "laravel/pint": "^1.21",
