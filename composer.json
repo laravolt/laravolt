@@ -41,7 +41,8 @@
         "pion/laravel-chunk-upload": "^1.5",
         "spatie/laravel-web-tinker": "^1.10.1",
         "spatie/once": "^3.1.1",
-        "spaze/phpstan-disallowed-calls": "^4.6"
+        "spaze/phpstan-disallowed-calls": "^4.6",
+        "symfony/html-sanitizer": "^7.4.23|^8.1.11"
     },
     "require-dev": {
         "laravel/pint": "^1.21",

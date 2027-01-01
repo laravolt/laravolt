@@ -273,7 +273,24 @@ abstract class Element
 
     public function displayValue()
     {
-        return nl2br($this->value ?? $this->getAttribute('value'));
+        return nl2br(static::escapeDisplayValue($this->value ?? $this->getAttribute('value')));
+    }
+
+    /**
+     * Escape a stored value for the read-only display table. Values come from
+     * bound models or form submissions, so they are text, not markup.
+     */
+    protected static function escapeDisplayValue($value)
+    {
+        if ($value instanceof \BackedEnum) {
+            $value = $value->value;
+        }
+
+        if ($value === null || is_scalar($value) || $value instanceof \Stringable) {
+            return e($value);
+        }
+
+        return $value;
     }
 
     public function bindAttribute()
