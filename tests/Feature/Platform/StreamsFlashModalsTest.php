@@ -118,9 +118,11 @@ class StreamsFlashModalsTest extends AppTestCase
         ]);
         $media->save();
         Storage::disk('s3')->put($media->getPathRelativeToRoot(), 'THE CONTENT');
+        Route::get('/login', fn () => 'login')->name('login');
+        Route::getRoutes()->refreshNameLookups();
         $url = '/media/stream/'.$media->getKey();
 
-        $this->get($url)->assertForbidden();
+        $this->get($url)->assertRedirect('/login');
         $this->actingAs($other)->get($url)->assertForbidden();
         $this->assertSame('THE CONTENT', $this->actingAs($owner)->get($url)->assertOk()->streamedContent());
 

@@ -9,7 +9,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravolt\Media\MediaDeletion;
+use Laravolt\Media\Upload\ChunkLimits;
 use Laravolt\Media\Upload\UploadGuard;
+use Laravolt\Media\Upload\UploadLimitExceeded;
 use Laravolt\Media\Upload\UploadRejected;
 use Laravolt\Platform\Models\Guest;
 use Pion\Laravel\ChunkUpload\Exceptions\UploadMissingFileException;
@@ -52,6 +54,8 @@ class ChunkedMediaHandler
                 throw new UploadMissingFileException();
             }
 
+            ChunkLimits::check(request(), HandlerFactory::classFromRequest(request()));
+
             // Receive the file
             $save = $receiver->receive();
 
@@ -87,7 +91,7 @@ class ChunkedMediaHandler
                 'done' => $handler->getPercentageDone(),
                 'status' => true,
             ]);
-        } catch (UploadRejected $e) {
+        } catch (UploadRejected|UploadLimitExceeded $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], $e->status);
         } catch (UploadMissingFileException $e) {
             return response()->json([
@@ -184,6 +188,8 @@ class ChunkedMediaHandler
     {
         try {
             $receiver = new FileReceiver('file', request(), HandlerFactory::classFromRequest(request()));
+
+            ChunkLimits::check(request(), HandlerFactory::classFromRequest(request()));
 
             // Check if we have an existing upload in progress
             $handler = $receiver->receive()->handler();

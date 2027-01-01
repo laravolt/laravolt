@@ -1,4 +1,16 @@
 # Changelog Laravolt Versi 5
+## v6.19.9
+
+This release brings the fixes of five advisories, published earlier for 8.x, to 6.19.
+
+- Workflow: the instance pages and the XML of a definition need a login. The public form and tracker stay open.
+- Workflow: a task is only submitted through its own module. Guests can only submit free tasks listed in `tracker_tasks`; users can submit free tasks and their own.
+- Workflow: a tracking code only opens an instance of that module. The diagram on the tracker has its own address: `{module}/tracker/{code}/diagram`.
+- Direct uploads: every step needs the upload token, and the token only works for the upload and the person it was made for. `client-upload.security.require_auth` is enforced on the server.
+- Chunked uploads: the server enforces `max_file_size` (100 MB by default) and at most 20 unfinished uploads per person (`validation.max_pending_uploads`).
+
+**Upgrading:** see the release notes.
+
 ## v6.19.8
 
 - Media: `media/stream/{media}` only streams media that the signed-in user owns, or that the `view` ability of your application allows. It needs a login now.
