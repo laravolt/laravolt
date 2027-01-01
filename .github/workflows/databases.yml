@@ -34,6 +34,8 @@ jobs:
       DB_DATABASE: laravolt
       DB_USERNAME: ${{ matrix.db == 'pgsql' && 'postgres' || 'sa' }}
       DB_PASSWORD: Secret_pw1
+      # Composer refuses avatar 6.5: two advisories do not list its fixed versions yet.
+      COMPOSER_NO_SECURITY_BLOCKING: 1
     steps:
     - uses: actions/checkout@v7
     - uses: shivammathur/setup-php@v2
