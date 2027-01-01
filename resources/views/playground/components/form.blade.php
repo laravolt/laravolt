@@ -15,10 +15,16 @@
     <h3 class="ui divider horizontal section">Chained Dropdown</h3>
     <p class="ui message">Silakan pilih salah satu user, makan dropdown kedua akan otomatis ter-update dengan
         menampilkan daftar user yang berhubungan</p>
-    {!! form()->dropdownDB('user1', 'select id, email as name from users')->label('User') !!}
-    {!! form()->dropdownDB('user2', 'select id, email as name from users where id = %s')->label('Similar User')->dependency('user1') !!}
-    <h3 class="ui divider horizontal section">Dropdown With Remove Content</h3>
-    {!! form()->dropdownDB('user3', 'select id, email as name from users where email like "%%%s%%" limit 10')->prependOption(2, 'Foo')->ajax()->label('Search User') !!}
+    </div>
+    {!! form()->dropdownDB('user1', 'select id, name from (select 1 as id, \'ana@example.com\' as name union select 2 as id, \'budi@example.com\' as name) as people')->label('User') !!}
+    {!! form()->dropdownDB('user2', 'select id, name from (select 1 as id, \'ana@example.com\' as name union select 2 as id, \'budi@example.com\' as name) as people where id = %s')->label('Similar User')->dependency('user1') !!}
+
+    <div class="relative my-6">
+        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-200 dark:border-neutral-700"></div></div>
+        <div class="relative flex justify-center"><span class="bg-white px-3 text-sm font-medium text-gray-500 dark:bg-neutral-800 dark:text-neutral-400">Dropdown With Remove Content</span></div>
+    </div>
+
+    {!! form()->dropdownDB('user3', 'select id, name from (select 1 as id, \'ana@example.com\' as name union select 2 as id, \'budi@example.com\' as name) as people where name like \'%%%s%%\' limit 10')->prependOption(2, 'Foo')->ajax()->label('Search User') !!}
     {!! form()->coordinate('koordinat')->label('Koordinat') !!}
     {!! form()->redactor('redactor')->label('WYSIWYG (Redactor)') !!}
     {!! form()->submit('Submit') !!}
