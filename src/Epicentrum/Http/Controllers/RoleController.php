@@ -3,6 +3,7 @@
 namespace Laravolt\Epicentrum\Http\Controllers;
 
 use Illuminate\Routing\Controller;
+use Laravolt\Epicentrum\Http\Controllers\User\GuardsPrivilegedAccess;
 use Laravolt\Epicentrum\Http\Requests\Role\Store;
 use Laravolt\Epicentrum\Http\Requests\Role\Update;
 use Laravolt\Epicentrum\Repositories\RoleRepository;
@@ -10,6 +11,8 @@ use Laravolt\Epicentrum\Repositories\RoleRepositoryInterface;
 
 class RoleController extends Controller
 {
+    use GuardsPrivilegedAccess;
+
     /**
      * @var RoleRepositorye
      */
@@ -57,7 +60,14 @@ class RoleController extends Controller
      */
     public function store(Store $request)
     {
-        $role = $this->repository->create($request->all());
+        $roles = app('laravolt.epicentrum.role');
+
+        $this->guardRoleChange(
+            fn () => $this->repository->create($request->all()),
+            fn ($saved) => $saved instanceof $roles
+                ? $roles->newQuery()->find($saved->getKey())
+                : $roles->newQuery()->where('name', $request->input('name'))->first()
+        );
 
         return redirect()->route('epicentrum::roles.index')->withSuccess(trans('laravolt::message.role_created'));
     }
@@ -91,7 +101,12 @@ class RoleController extends Controller
      */
     public function update(Update $request, $id)
     {
-        $role = $this->repository->update($id, $request->all());
+        $role = $this->repository->findById($id);
+        $this->guardRole($role);
+        $this->guardRoleChange(
+            fn () => $this->repository->update($role->getKey(), $request->all()),
+            fn () => $role->newQuery()->find($role->getKey())
+        );
 
         return redirect()->route('epicentrum::roles.index')->withSuccess(trans('laravolt::message.role_updated'));
     }
@@ -104,7 +119,12 @@ class RoleController extends Controller
      */
     public function destroy($id)
     {
-        $this->repository->delete($id);
+        $role = $this->repository->findById($id);
+        $this->guardRole($role);
+        // Read the users before the delete: afterwards the role cannot tell who had it.
+        $users = $role->users()->get();
+        $this->repository->delete($role->getKey());
+        $this->forgetPermissionsOf($users);
 
         return redirect()->route('epicentrum::roles.index')->withSuccess(trans('laravolt::message.role_deleted'));
     }

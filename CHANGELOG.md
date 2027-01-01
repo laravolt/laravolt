@@ -1,4 +1,8 @@
 # Changelog Laravolt Versi 5
+## v6.19.10
+
+- Roles: someone who manages roles can only give permissions of Laravolt (`*` and `laravolt::*`) that they have too, and only edit or delete roles whose Laravolt permissions they have. Permissions of your application are not limited.
+
 ## v6.19.9
 
 This release brings the fixes of five advisories, published earlier for 8.x, to 6.19.
