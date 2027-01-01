@@ -69,7 +69,9 @@ class AccessControlInvalidator
                 $query->where('user_id', $userId);
             }
 
-            $query->delete();
+            // Its own transaction (a savepoint inside another one): on PostgreSQL a
+            // failed query would otherwise stop the work of the caller as well.
+            $query->getConnection()->transaction(fn () => $query->delete());
         } catch (Throwable) {
             // Session invalidation is best-effort because Laravolt can run with
             // non-database session drivers or applications without session table.

@@ -1,5 +1,9 @@
 # Changelog
 
+## v8.4.8
+
+- Roles: someone who manages roles can only give permissions of Laravolt (`*` and `laravolt::*`) that they have too, and only edit or delete roles whose Laravolt permissions they have. Permissions of your application are not limited.
+
 ## v8.4.7
 
 - Media: `media/stream/{media}` only streams media that the signed-in user owns, or that the `view` ability of your application allows.
