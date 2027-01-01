@@ -11,8 +11,15 @@ use Livewire\WithPagination;
 
 abstract class TableView extends Component
 {
-    use SourceResolver;
+    use SourceResolver {
+        resolve as protected;
+    }
     use WithPagination;
+
+    /**
+     * Public for the server and the views, but not actions for the browser.
+     */
+    public const INTERNAL_METHODS = ['data', 'columns', 'filters', 'summary', 'resolve'];
 
     private const DEFAULT_PER_PAGE = 15;
 
@@ -180,5 +187,14 @@ abstract class TableView extends Component
             ->map(fn (Column $column) => (string) $column->getSortableColumn())
             ->values()
             ->all();
+    }
+
+    protected function methodIsPublicAndNotDefinedOnBaseClass($methodName)
+    {
+        if (in_array(strtolower((string) $methodName), self::INTERNAL_METHODS, true)) {
+            return false;
+        }
+
+        return parent::methodIsPublicAndNotDefinedOnBaseClass($methodName);
     }
 }
