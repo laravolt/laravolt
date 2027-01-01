@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Contracts\Auth\Access\Gate;
-use Illuminate\Database\Events\TransactionRolledBack;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schema;
 use Laravolt\Epicentrum\Repositories\RoleRepository;
 use Laravolt\Epicentrum\Repositories\RoleRepositoryInterface;
 use Laravolt\Platform\Enums\Permission;
@@ -192,18 +192,87 @@ it('clears the cached permissions of the users of a deleted role', function () u
         ->and(Cache::has("users.{$this->staff->getKey()}.permissions"))->toBeFalse();
 });
 
-it('saves the role when the sessions of its users cannot be deleted', function () use ($permissionsOf, $fresh): void {
+it('deletes the sessions of the users after the role is saved', function () use ($permissionsOf, $fresh): void {
     DB::table('sessions')->insert(['id' => 'one', 'user_id' => $this->staff->getKey(), 'payload' => '', 'last_activity' => 0]);
     DB::statement("CREATE TRIGGER keep_sessions BEFORE DELETE ON sessions BEGIN SELECT RAISE(ABORT, 'no'); END");
-    $rolledBack = 0;
-    Event::listen(TransactionRolledBack::class, function () use (&$rolledBack): void {
-        $rolledBack++;
+    $outside = DB::transactionLevel();
+    $levels = [];
+    DB::connection()->beforeExecuting(function (string $query) use (&$levels): void {
+        if (str_starts_with($query, 'delete from "sessions"')) {
+            $levels[] = DB::transactionLevel();
+        }
     });
+    $save = fn (User $user, string $permission) => $this->actingAs($fresh($user))->put(route('epicentrum::roles.update', $this->staffRole->getKey()), [
+        'name' => 'role-manager', 'permissions' => [$permission],
+    ]);
 
-    $this->actingAs($fresh($this->admin))->put(route('epicentrum::roles.update', $this->staffRole->getKey()), [
-        'name' => 'role-manager', 'permissions' => ['posts.edit'],
-    ])->assertRedirect();
+    // A change that is refused does not sign anyone out.
+    $save($this->staff, '*')->assertForbidden();
+    expect($levels)->toBe([]);
 
-    // Only the delete is undone. PostgreSQL needs that before the next query.
-    expect($rolledBack)->toBe(1)->and($permissionsOf($this->staffRole))->toBe(['posts.edit']);
+    // A failed delete inside the transaction would undo the role on SQL Server.
+    $save($this->admin, 'posts.edit')->assertRedirect();
+    expect($levels)->toBe([$outside])->and($permissionsOf($this->staffRole))->toBe(['posts.edit']);
+
+    DB::statement('DROP TRIGGER keep_sessions');
+    $save($this->admin, 'posts.write')->assertRedirect();
+    expect(DB::table('sessions')->count())->toBe(0);
+});
+
+it('waits for the transaction of the role, also when sessions have their own connection', function (bool $own): void {
+    if ($own) {
+        config(['database.connections.own' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''], 'session.connection' => 'own']);
+        Schema::connection('own')->create('sessions', function (Blueprint $table): void {
+            $table->string('id')->primary();
+            $table->string('user_id')->nullable();
+            $table->string('payload');
+            $table->integer('last_activity');
+        });
+    }
+    $sessions = DB::connection($own ? 'own' : null)->table('sessions');
+    $sessions->insert(['id' => 'one', 'user_id' => $this->staff->getKey(), 'payload' => '', 'last_activity' => 0]);
+
+    // Undone: nobody is signed out.
+    DB::beginTransaction();
+    $this->staffRole->syncPermission(['posts.edit']);
+    DB::rollBack();
+    expect($sessions->count())->toBe(1);
+
+    // Saved: signed out after the commit, not before.
+    DB::transaction(function () use ($sessions): void {
+        $this->staffRole->syncPermission(['posts.write']);
+        expect($sessions->count())->toBe(1);
+    });
+    expect($sessions->count())->toBe(0);
+
+    // Without a transaction: at once.
+    $sessions->insert(['id' => 'two', 'user_id' => $this->staff->getKey(), 'payload' => '', 'last_activity' => 0]);
+    $this->staffRole->syncPermission(['posts.read']);
+    expect($sessions->count())->toBe(0);
+})->with(['same connection' => false, 'own connection' => true]);
+
+it('does not wait for the transaction of another connection', function (): void {
+    config(['database.connections.own' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']]);
+    $own = DB::connection('own');
+    $sessions = DB::table('sessions');
+    $insert = fn () => $sessions->insert(['id' => 'one', 'user_id' => $this->staff->getKey(), 'payload' => '', 'last_activity' => 0]);
+
+    // Only the other connection has a transaction: at once.
+    $insert();
+    $own->beginTransaction();
+    $this->staffRole->syncPermission(['posts.edit']);
+    expect($sessions->count())->toBe(0);
+    $own->rollBack();
+
+    // Both have one: the one of the role counts, also when the other is undone.
+    foreach (['commit', 'rollBack'] as $end) {
+        $insert();
+        DB::beginTransaction();
+        $own->beginTransaction();
+        $this->staffRole->syncPermission(['posts.'.$end]);
+        $own->{$end}();
+        expect($sessions->count())->toBe(1);
+        DB::commit();
+        expect($sessions->count())->toBe(0);
+    }
 });
