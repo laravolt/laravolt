@@ -40,11 +40,14 @@ use Laravolt\Platform\Services\Acl;
 use Laravolt\Platform\Services\LaravoltBladeDirectives;
 use Laravolt\Platform\Services\Password;
 use Laravolt\Ui\ModalBag;
+use Laravolt\Ui\TableView;
 use Livewire\Blaze\Blaze;
+use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Livewire;
 use PDOException;
 
 use function Laravolt\platform_path;
+use function Livewire\on;
 
 class PlatformServiceProvider extends ServiceProvider
 {
@@ -369,6 +372,12 @@ class PlatformServiceProvider extends ServiceProvider
         // instead of x-volt- (dash) prefix. Keeping the dependency for future migration.
 
         Livewire::component('volt-modal-bag', ModalBag::class);
+
+        on('call', function ($component, $method): void {
+            if ($component instanceof TableView && in_array(strtolower((string) $method), TableView::INTERNAL_METHODS, true)) {
+                throw new MethodNotFoundException($method);
+            }
+        });
 
         return $this;
     }
