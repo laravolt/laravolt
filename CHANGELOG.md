@@ -1,4 +1,9 @@
 # Changelog Laravolt Versi 5
+## v6.19.6
+
+- The component samples use sample data.
+- If you published the views of Laravolt, delete or update your copy of `playground/components/table.blade.php` and `playground/components/form.blade.php`.
+
 ## v6.19.5
 
 - Tables: only the actions of a table (sorting, paging, filters, and the ones you add) can be called from the browser. `resolve()` is now protected; a table that overrides it should use `protected` as well.
