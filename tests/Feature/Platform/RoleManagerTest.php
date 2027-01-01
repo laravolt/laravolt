@@ -217,7 +217,7 @@ it('deletes the sessions of the users after the role is saved', function () use 
     DB::statement('DROP TRIGGER keep_sessions');
     $save($this->admin, 'posts.write')->assertRedirect();
     expect(DB::table('sessions')->count())->toBe(0);
-});
+})->skip(fn () => DB::getDriverName() !== 'sqlite', 'The trigger is for SQLite. DatabaseDriverTest covers the others.');
 
 it('waits for the transaction of the role, also when sessions have their own connection', function (bool $own): void {
     if ($own) {

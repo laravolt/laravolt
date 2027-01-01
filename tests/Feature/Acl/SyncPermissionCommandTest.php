@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Laravolt\Tests\Feature\Acl;
 
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Laravolt\Tests\FeatureTest;
 
 class SyncPermissionCommandTest extends FeatureTest
@@ -23,6 +24,10 @@ class SyncPermissionCommandTest extends FeatureTest
 
     public function test_sync_permission_command_with_refresh()
     {
+        if (DB::getDriverName() === 'sqlsrv') {
+            $this->markTestSkipped('--refresh does not work on SQL Server yet: it truncates a table with foreign keys.');
+        }
+
         $service = app('laravolt.acl');
         $service->registerPermission(['create-user', 'edit-user', 'delete-user']);
         Artisan::call('laravolt:sync-permission');

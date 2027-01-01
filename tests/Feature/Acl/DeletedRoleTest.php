@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Laravolt\Platform\Enums\Permission;
 use Laravolt\Platform\Models\Role;
 use Laravolt\Platform\Models\User;
@@ -13,9 +14,12 @@ use Laravolt\Tests\PackageTest;
 // Without RefreshDatabase: SQLite skips ON DELETE CASCADE inside its transaction.
 uses(PackageTest::class);
 
+// A database server keeps the tables for the next test.
+afterEach(fn () => DB::getDriverName() === 'sqlite' || Schema::dropAllTables());
+
 test('users lose the permissions of a role when it is deleted', function () {
     Cache::flush();
-    DB::statement('PRAGMA foreign_keys = ON');
+    Schema::enableForeignKeyConstraints();
 
     foreach ([Permission::MANAGE_USER, Permission::MANAGE_ROLE] as $name) {
         Gate::define($name, fn (User $user) => $user->hasPermission($name));
