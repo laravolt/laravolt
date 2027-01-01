@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Laravolt\Platform\Services;
 
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -39,8 +40,13 @@ class Flash
         $this->except = config('laravolt.ui.flash.except');
     }
 
+    /**
+     * The message is shown as text. Pass an HtmlString for HTML.
+     */
     public function message($message, $type = 'basic'): static
     {
+        $message = $message instanceof Htmlable ? $message->toHtml() : e((string) $message);
+
         $this->attributes->setMessage($message, $type);
         $this->bags[] = $this->attributes;
 
