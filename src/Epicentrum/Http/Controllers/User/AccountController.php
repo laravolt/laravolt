@@ -33,6 +33,11 @@ class AccountController extends UserController
      */
     public function update(Update $request, $id)
     {
+        $this->guardTarget($this->repository->findById($id));
+        if (config('laravolt.epicentrum.role.editable')) {
+            $this->guardRoles($request->get('roles', []));
+        }
+
         try {
             $this->repository->updateAccount($id, $request->except('_token', '_method'), $request->get('roles', []));
 

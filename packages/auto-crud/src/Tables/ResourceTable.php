@@ -12,6 +12,7 @@ use Laravolt\Suitable\Columns\Button;
 use Laravolt\Suitable\Columns\MultipleValues;
 use Laravolt\Suitable\Columns\Raw;
 use Laravolt\Suitable\Columns\RestfulButton;
+use Laravolt\Suitable\Columns\Text;
 use Laravolt\Ui\TableView;
 use Livewire\Attributes\Locked;
 
@@ -87,8 +88,18 @@ class ResourceTable extends TableView
                         $column->only($field['only']);
                     }
                     break;
+                case Field::REDACTOR:
+                    // Rich text is listed as plain text.
+                    $column = Raw::make(
+                        fn ($row) => e(strip_tags((string) data_get($row, $field['name']))),
+                        $field['label'] ?? '-'
+                    );
+                    if ($field['sortable'] ?? true) {
+                        $column->sortable($field['name']);
+                    }
+                    break;
                 default:
-                    $column = Raw::make($field['name'], $field['label'] ?? '-');
+                    $column = Text::make($field['name'], $field['label'] ?? '-');
                     if ($field['sortable'] ?? true) {
                         $column->sortable($field['name']);
                     }

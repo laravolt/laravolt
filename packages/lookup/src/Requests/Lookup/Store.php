@@ -17,7 +17,6 @@ class Store extends FormRequest
     {
         return [
             'collection' => [],
-            'lookup.parent_key' => [],
             'lookup.*.lookup_key' => ['required'],
             'lookup.*.lookup_value' => ['required'],
         ];

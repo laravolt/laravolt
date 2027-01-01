@@ -1,4 +1,12 @@
 # Changelog Laravolt Versi 5
+## v6.19.7
+
+- Lists: `BelongsTo`, `MultipleValues`, and the automatic columns of auto-crud show values as text. A column that needs HTML can use `Raw`. Rich text is listed without its formatting.
+- Users: someone who manages users can only give roles, and only edit or delete accounts, whose Laravolt permissions (`*` and `laravolt::*`) they have too. Roles with permissions of your application are not limited.
+- Forms: `Str::of()` values and `AsStringable` attributes are shown as text. Use an `HtmlString` for HTML.
+- Lookup: every row is saved in the collection of the page.
+- Uploader: the file size is only read for files in the public folder.
+
 ## v6.19.6
 
 - The component samples use sample data.

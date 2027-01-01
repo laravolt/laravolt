@@ -146,8 +146,12 @@ class Uploader extends Input
         // First try local file if available
         $localPath = public_path(str_replace(url('/'), '', $path));
 
-        if (file_exists($localPath)) {
-            return filesize($localPath);
+        // Only files inside the public folder; the path can come from a form.
+        $public = realpath(public_path());
+        $file = realpath($localPath);
+
+        if ($public && $file && is_file($file) && str_starts_with($file, $public.DIRECTORY_SEPARATOR)) {
+            return filesize($file);
         }
 
         return 0; // Default if can't determine size
