@@ -1,5 +1,9 @@
 # Changelog
 
+## v8.4.9
+
+- Roles: the sessions of the users of a role are deleted after the role is saved. On SQL Server, a change of a role could be lost when `sessions.user_id` has another type than the id of the users.
+
 ## v8.4.8
 
 - Roles: someone who manages roles can only give permissions of Laravolt (`*` and `laravolt::*`) that they have too, and only edit or delete roles whose Laravolt permissions they have. Permissions of your application are not limited.

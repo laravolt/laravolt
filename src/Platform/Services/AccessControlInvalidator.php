@@ -52,6 +52,25 @@ class AccessControlInvalidator
 
     protected function deleteDatabaseSessions(mixed $userId): void
     {
+        // When the role is saved. Inside its transaction, a query that fails would
+        // stop (PostgreSQL) or silently undo (SQL Server) the change of the role.
+        // afterCommit() waits for the last transaction of any connection, so look
+        // for the one of the role.
+        $delete = fn () => $this->deleteDatabaseSessionsNow($userId);
+
+        try {
+            $connection = app(config('laravolt.epicentrum.models.role'))->getConnection()->getName();
+            $transaction = app('db.transactions')->callbackApplicableTransactions()
+                ->last(fn ($transaction) => $transaction->connection === $connection);
+        } catch (Throwable) {
+            return;
+        }
+
+        $transaction === null ? $delete() : $transaction->addCallback($delete);
+    }
+
+    private function deleteDatabaseSessionsNow(mixed $userId): void
+    {
         try {
             $connection = config('session.connection');
             $table = config('session.table', 'sessions');
@@ -69,9 +88,7 @@ class AccessControlInvalidator
                 $query->where('user_id', $userId);
             }
 
-            // Its own transaction (a savepoint inside another one): on PostgreSQL a
-            // failed query would otherwise stop the work of the caller as well.
-            $query->getConnection()->transaction(fn () => $query->delete());
+            $query->delete();
         } catch (Throwable) {
             // Session invalidation is best-effort because Laravolt can run with
             // non-database session drivers or applications without session table.
