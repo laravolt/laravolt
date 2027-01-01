@@ -2,6 +2,8 @@
 
 ## v8.4.4
 
+- Tables: only the actions of a table (sorting, paging, filters, and the ones you add) can be called from the browser. `resolve()` is now protected; a table that overrides it should use `protected` as well.
+- The search box in a column header shows its value as text.
 - Livewire 4.4.14 or newer is required. Older 4.x versions have a critical security problem in components with pagination, which every `TableView` uses ([GHSA-cj62-77f8-5j8p](https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p)).
 - Versions of `symfony/http-foundation` with the upload problem of CVE-2026-149603 are refused.
 - Media Library 11.23.15 or newer is required ([GHSA-3f3j-v7xc-j26j](https://github.com/spatie/laravel-medialibrary/security/advisories/GHSA-3f3j-v7xc-j26j)).

@@ -15,8 +15,15 @@ use Throwable;
 
 abstract class TableView extends Component
 {
-    use SourceResolver;
+    use SourceResolver {
+        resolve as protected;
+    }
     use WithPagination;
+
+    /**
+     * Public for the server and the views, but not actions for the browser.
+     */
+    public const INTERNAL_METHODS = ['data', 'columns', 'filters', 'summary', 'resolve'];
 
     private const DEFAULT_PER_PAGE = 15;
 
