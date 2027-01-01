@@ -37,11 +37,13 @@ class TextHeader implements \Laravolt\Suitable\Contracts\Header
 
     public function render(): string
     {
+        $value = Arr::get(request('filter'), $this->name);
+
         return sprintf(
             '<th %s><input type="text" name="filter[%s]" value="%s" form="suitable-form-searchable"></th>',
             $this->tagAttributes($this->attributes),
             $this->name,
-            Arr::get(request('filter'), $this->name)
+            e(is_scalar($value) ? (string) $value : '')
         );
     }
 

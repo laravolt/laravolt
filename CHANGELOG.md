@@ -1,4 +1,9 @@
 # Changelog Laravolt Versi 5
+## v6.19.5
+
+- Tables: only the actions of a table (sorting, paging, filters, and the ones you add) can be called from the browser. `resolve()` is now protected; a table that overrides it should use `protected` as well.
+- The search box in a column header shows its value as text.
+
 ## v6.19.4
 
 - Lists sort only by declared names. `autoSort()` accepts a column marked `sortable()` in a Livewire table, a name in `$sortableColumns` of the model, or, without that property, a visible column of the table or of a relation method with a return type. Other names are ignored. To sort by a relation without a return type or by an alias, add the return type or list the name: `protected $sortableColumns = ['name', 'province.name'];`
