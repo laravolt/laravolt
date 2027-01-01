@@ -71,6 +71,13 @@ trait SortableTrait
         $builder = static::withoutGlobalScope(SoftDeletingScope::class)->whereIn($keyName, $ids);
         $grammar = $builder->getQuery()->getGrammar();
 
+        // The statement below is written by hand, so the global scopes of the
+        // model (owner, tenant, ...) have to be applied first.
+        $allowed = $builder->pluck($keyName)->all();
+        if ($allowed === []) {
+            return;
+        }
+
         $cases = [];
         $bindings = [];
         foreach ($ids as $id) {
@@ -82,12 +89,12 @@ trait SortableTrait
         $wrappedTable = $grammar->wrapTable($instance->getTable());
         $wrappedKeyName = $grammar->wrap($keyName);
         $wrappedColumn = $grammar->wrap($column);
-        $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+        $placeholders = implode(', ', array_fill(0, count($allowed), '?'));
         $rawSql = "UPDATE {$wrappedTable} SET {$wrappedColumn} = CASE "
             . implode(' ', $cases)
             . " ELSE {$wrappedColumn} END WHERE {$wrappedKeyName} IN ({$placeholders})";
 
-        $builder->getConnection()->update($rawSql, array_merge($bindings, $ids));
+        $builder->getConnection()->update($rawSql, array_merge($bindings, $allowed));
     }
 
     /**

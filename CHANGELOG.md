@@ -1,5 +1,19 @@
 # Changelog
 
+## v8.4.6
+
+- Lists: `BelongsTo`, `MultipleValues`, and the automatic columns of auto-crud and workflow show values as text. A column that needs HTML can use `Raw`.
+- Auto-crud: the default list works again on Livewire 4.
+- Users: someone who manages users can only give roles, and only edit or delete accounts, whose Laravolt permissions (`*` and `laravolt::*`) they have too. Roles with permissions of your application are not limited.
+- Roles: deleting a role clears the cached permissions of its users.
+- Generated modules: a list of permissions in `config/modules/*.php` protects the routes too, not only the menu. **Modules generated earlier keep their own routes file, see the release notes.**
+- New middleware `Laravolt\Middleware\CanAny`: at least one of the permissions.
+- Forms: `Str::of()` values and `AsStringable` attributes are shown as text. Use an `HtmlString` for HTML.
+- Lookup: every row is saved in the collection of the page.
+- `SortableTrait::sort()` respects the global scopes of the model.
+- Uploader: the file size is only read for files in the public folder.
+- Logo: comments, CDATA, and markup inside `<title>` and `<desc>` are removed.
+
 ## v8.4.5
 
 - The component showcase uses sample data, and needs a login like the other pages under `platform`.

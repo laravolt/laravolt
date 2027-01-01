@@ -1,13 +1,18 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Laravolt\Middleware\CanAny;
 use :Namespace:\:ModuleName:\Controllers\:ModuleName:Controller;
 
 $permission = config('modules.:module-name:.permission');
 
 $middleware = config('modules.:module-name:.routes.middleware');
-if (! empty($permission) && is_string($permission)) {
-    $middleware = array_merge((array) $middleware, ['can:'.$permission]);
+if (! empty($permission)) {
+    // One permission, or a list of which one is enough.
+    $middleware = array_merge((array) $middleware, [is_string($permission)
+        ? 'can:'.$permission
+        : CanAny::class.':'.implode(',', (array) $permission),
+    ]);
 }
 
 Route::group(

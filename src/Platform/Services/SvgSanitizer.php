@@ -67,16 +67,22 @@ final class SvgSanitizer
             }
         }
 
+        $textOnly = in_array(strtolower($element->localName), ['title', 'desc'], true);
+
         /** @var list<DOMNode> $children */
         $children = iterator_to_array($element->childNodes, false);
         foreach ($children as $child) {
             if ($child instanceof DOMElement) {
-                if (in_array(strtolower($child->localName), self::ELEMENTS, true)) {
+                // Browsers read the content of <title> and <desc> as HTML.
+                if (! $textOnly && in_array(strtolower($child->localName), self::ELEMENTS, true)) {
                     $this->clean($child);
                 } else {
                     $element->removeChild($child);
                 }
-            } elseif ($child->nodeType === XML_PI_NODE || $child->nodeType === XML_ENTITY_REF_NODE) {
+            } elseif ($child->nodeType === XML_CDATA_SECTION_NODE) {
+                // Plain text is escaped when saved; CDATA is not.
+                $element->replaceChild($element->ownerDocument->createTextNode($child->nodeValue), $child);
+            } elseif ($child->nodeType !== XML_TEXT_NODE) {
                 $element->removeChild($child);
             }
         }

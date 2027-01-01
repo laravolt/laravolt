@@ -30,7 +30,7 @@ class Lookup extends Model
     {
         DB::transaction(function () use ($data, $category) {
             foreach ($data as $lookup) {
-                self::create($lookup + ['category' => $category]);
+                self::create(['category' => $category] + $lookup);
             }
         });
     }
