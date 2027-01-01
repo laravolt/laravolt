@@ -1,4 +1,14 @@
 # Changelog Laravolt Versi 5
+## v5.5.7
+
+This release brings the fixes of three advisories, published earlier for 8.x, to 5.5.
+
+- Workflow: the instance pages and the XML of a definition need a login. The public form and tracker stay open.
+- Workflow: a task is only submitted through its own module. Guests can only submit free tasks listed in `tracker_tasks`; users can submit free tasks and their own.
+- Workflow: a tracking code only opens an instance of that module. The diagram on the tracker has its own address: `{module}/tracker/{code}/diagram`.
+
+**Upgrading:** see the release notes.
+
 ## v5.5.6
 
 - Flash messages and validation messages show their text as text. Pass an `HtmlString` for HTML.
