@@ -1,4 +1,12 @@
 # Changelog Laravolt Versi 5
+## v5.5.9
+
+This release brings the fixes of two advisories, published earlier for 7.x and 8.x, to 5.5.
+
+- Forms: `display()` shows stored values and the labels of options as text. Use an `HtmlString` for HTML. Rich text loses its scripts; it keeps its formatting when `symfony/html-sanitizer` is installed (PHP 8.1).
+- Database monitor: the backup pages need the `laravolt::manage-database` permission, as their menu entry already did.
+- File manager: a download or delete link only works for the user who was shown it. Links from before the update stop working.
+
 ## v5.5.8
 
 - Roles: someone who manages roles can only give permissions of Laravolt (`*` and `laravolt::*`) that they have too, and only edit or delete roles whose Laravolt permissions they have. Permissions of your application are not limited.
