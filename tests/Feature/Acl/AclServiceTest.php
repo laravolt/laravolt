@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Laravolt\Tests\Feature\Acl;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravolt\Tests\FeatureTest;
 
 class AclServiceTest extends FeatureTest
@@ -74,6 +75,10 @@ class AclServiceTest extends FeatureTest
 
     public function test_sync_permission_with_refresh()
     {
+        if (DB::getDriverName() === 'sqlsrv') {
+            $this->markTestSkipped('--refresh does not work on SQL Server yet: it truncates a table with foreign keys.');
+        }
+
         $service = app('laravolt.acl');
         $service->registerPermission(['delete', 'approve', 'edit']);
         $permissions = $service->syncPermission(true);

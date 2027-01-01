@@ -43,6 +43,9 @@ trait Bootstrap
         $app['view']->addNamespace('dummy', __DIR__.'/Dummy');
         $app['config']->set('laravolt.auth.layout', 'dummy::layout');
 
+        // The SQL Server of databases.yml has a certificate of its own.
+        $app['config']->set('database.connections.sqlsrv.trust_server_certificate', true);
+
         URL::forceRootUrl('http://localhost');
     }
 
