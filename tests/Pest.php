@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravolt\Tests\PackageTest;
 use Laravolt\Tests\UnitTest;
 
 /*
@@ -16,3 +18,5 @@ use Laravolt\Tests\UnitTest;
 */
 
 uses(UnitTest::class)->in('Unit/Media');
+
+uses(PackageTest::class, RefreshDatabase::class)->in('Feature/Platform/CanAnyTest.php', 'Feature/Platform/LookupStoreTest.php', 'Feature/Platform/SortableScopeTest.php', 'Feature/Platform/StringableFormTest.php', 'Feature/Platform/UploaderSizeTest.php', 'Feature/Platform/UserManagerTest.php');

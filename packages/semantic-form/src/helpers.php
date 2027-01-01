@@ -21,6 +21,11 @@ if (! function_exists('form_escape')) {
      */
     function form_escape($value)
     {
+        // Str::of() and the AsStringable cast: text, not markup.
+        if ($value instanceof Illuminate\Support\Stringable) {
+            $value = (string) $value;
+        }
+
         if (! is_string($value)) {
             return $value;
         }

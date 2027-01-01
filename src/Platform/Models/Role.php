@@ -19,6 +19,14 @@ class Role extends Model
 
     protected $with = ['permissions'];
 
+    protected static function booted(): void
+    {
+        // The rows that link the role to its users go away with the role, so
+        // read the users first and clear their permissions afterwards.
+        static::deleting(fn (self $role) => $role->setRelation('users', $role->users()->get()));
+        static::deleted(fn (self $role) => app(AccessControlInvalidator::class)->invalidateUsers($role->users));
+    }
+
     public function permissions()
     {
         return $this->belongsToMany(config('laravolt.epicentrum.models.permission'), 'acl_permission_role');

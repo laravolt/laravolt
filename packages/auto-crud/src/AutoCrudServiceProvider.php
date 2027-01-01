@@ -21,6 +21,11 @@ class AutoCrudServiceProvider extends BaseServiceProvider
 
         Livewire::component('laravolt::auto-crud.resource.table', ResourceTable::class);
 
+        // Livewire 4 does not look up registered names with a namespace.
+        Livewire::resolveMissingComponent(
+            fn ($name) => $name === 'laravolt::auto-crud.resource.table' ? ResourceTable::class : null
+        );
+
         // Register event handler for config caching
         $this->app->booting(function () {
             // Pre-process any Rule objects in configuration to make them serializable

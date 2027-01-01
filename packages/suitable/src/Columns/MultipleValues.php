@@ -15,7 +15,7 @@ class MultipleValues extends Column implements ColumnInterface
         $color = config('laravolt.ui.color');
 
         return collect(data_get($cell, $this->field, []))
-            ->transform(fn ($item) => "<div class='ui label $color'>$item</div>")
+            ->transform(fn ($item) => "<div class='ui label $color'>".e($item).'</div>')
             ->implode(' ');
     }
 }

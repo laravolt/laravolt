@@ -14,7 +14,7 @@ return [
     ],
     // Permission name(s) gating this module. The same value protects
     // both the sidebar menu entry (via SidebarMenu) and every generated
-    // route (via the can:<permission> middleware in routes/web.php).
+    // route (via the middleware in routes/web.php).
     //
     // Set to false (or an empty array) to leave the module wide-open
     // behind plain auth. Set to a single permission string for module-
