@@ -11,6 +11,7 @@ use Laravolt\Media\MediaDeletion;
 use Laravolt\Media\Upload\ResumableHandler;
 use Laravolt\Media\Upload\UploadGuard;
 use Laravolt\Media\Upload\UploadRejected;
+use Laravolt\Media\Upload\UploadLimitExceeded;
 use Laravolt\Platform\Models\Guest;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileCannotBeAdded;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -76,6 +77,11 @@ class ChunkedMediaHandler
             ]);
         } catch (UploadRejected $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], $e->status);
+        } catch (UploadLimitExceeded $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], $e->status);
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
