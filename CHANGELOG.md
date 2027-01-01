@@ -1,5 +1,17 @@
 # Changelog
 
+## v7.0.6
+
+- Media: `media/stream/{media}` only streams media that the signed-in user owns, or that the `view` ability of your application allows. It needs a login now.
+- Flash messages and validation messages show their text as text. Pass an `HtmlString` for HTML.
+- `ModalBag` only opens the components listed in the new config `laravolt.ui.modals`.
+- Lookup: the parent of a row must be in the parent collection.
+- From 8.x: forms in display mode show values as text; rich text keeps its formatting, through the new dependency `symfony/html-sanitizer`.
+- From 8.x: an SVG logo only keeps its drawing. A path with `..` is refused.
+- From 8.x: the backup pages of database-monitor need the `manage-database` permission; the links of file-manager only work for the user who got them; `platform/dump` only answers in debug mode.
+
+**Upgrading:** see the release notes.
+
 ## v7.0.5
 
 - Lists: `BelongsTo`, `MultipleValues`, and the automatic columns of auto-crud and workflow show values as text. A column that needs HTML can use `Raw`. Rich text is listed without its formatting.

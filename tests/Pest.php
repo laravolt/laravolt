@@ -19,4 +19,4 @@ use Laravolt\Tests\UnitTest;
 
 uses(UnitTest::class)->in('Unit/Media');
 
-uses(PackageTest::class, RefreshDatabase::class)->in('Feature/Platform/CanAnyTest.php', 'Feature/Platform/LookupStoreTest.php', 'Feature/Platform/SortableScopeTest.php', 'Feature/Platform/StringableFormTest.php', 'Feature/Platform/UploaderSizeTest.php', 'Feature/Platform/UserManagerTest.php');
+uses(PackageTest::class, RefreshDatabase::class)->in('Feature/Media/MediaStreamAccessTest.php', 'Feature/Platform/BrandImageTest.php', 'Feature/Platform/FileManagerKeysTest.php', 'Feature/Platform/FlashTextTest.php', 'Feature/Platform/LogoSanitizerTest.php', 'Feature/Platform/LookupParentTest.php', 'Feature/Platform/RestrictedRoutesTest.php', 'Feature/Platform/CanAnyTest.php', 'Feature/Platform/LookupStoreTest.php', 'Feature/Platform/SortableScopeTest.php', 'Feature/Platform/StringableFormTest.php', 'Feature/Platform/UploaderSizeTest.php', 'Feature/Platform/UserManagerTest.php');
