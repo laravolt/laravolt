@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.4.7
+
+- Media: `media/stream/{media}` only streams media that the signed-in user owns, or that the `view` ability of your application allows.
+- Flash messages and validation messages show their text as text. Pass an `HtmlString` for HTML.
+- `ModalBag` only opens the components listed in the new config `laravolt.ui.modals`.
+- Lookup: the parent of a row must be in the parent collection.
+
+**Upgrading:** see the release notes for the three steps.
+
 ## v8.4.6
 
 - Lists: `BelongsTo`, `MultipleValues`, and the automatic columns of auto-crud and workflow show values as text. A column that needs HTML can use `Raw`.

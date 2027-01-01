@@ -39,6 +39,8 @@ return [
     'system_menu' => [
         'order' => 99,
     ],
+    // Names of the Livewire components that the browser may open in ModalBag.
+    'modals' => [],
     'flash' => [
         'attributes' => [
             'class' => 'black',

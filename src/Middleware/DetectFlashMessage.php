@@ -6,6 +6,7 @@ namespace Laravolt\Middleware;
 
 use Closure;
 use Exception;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\ViewErrorBag;
 use Laravolt\Platform\Services\Flash;
 
@@ -49,9 +50,9 @@ class DetectFlashMessage
                 if ($message instanceof ViewErrorBag) {
                     $errors = collect($message->unique());
                     if ($errors->count() > 1) {
-                        $message = '<ul class="list-disc list-inside space-y-1">'.
-                                  $errors->map(fn ($error) => '<li>'.$error.'</li>')->implode('').
-                                  '</ul>';
+                        $message = new HtmlString('<ul class="list-disc list-inside space-y-1">'.
+                                  $errors->map(fn ($error) => '<li>'.e($error).'</li>')->implode('').
+                                  '</ul>');
                     } else {
                         $message = $errors->first();
                     }
