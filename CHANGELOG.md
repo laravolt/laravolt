@@ -1,5 +1,10 @@
 # Changelog
 
+## v8.4.5
+
+- The component showcase uses sample data, and needs a login like the other pages under `platform`.
+- If you published the views of Laravolt, delete or update your copy of `playground/components/table.blade.php` and `playground/components/form.blade.php`.
+
 ## v8.4.4
 
 - Tables: only the actions of a table (sorting, paging, filters, and the ones you add) can be called from the browser. `resolve()` is now protected; a table that overrides it should use `protected` as well.
