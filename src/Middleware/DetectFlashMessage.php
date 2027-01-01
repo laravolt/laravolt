@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Laravolt\Middleware;
 
 use Closure;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\ViewErrorBag;
 use Laravolt\Platform\Services\Flash;
 
@@ -46,7 +47,7 @@ class DetectFlashMessage
                 $message = $request->session()->get('errors');
 
                 if ($message instanceof ViewErrorBag) {
-                    $message = collect($message->unique())->implode('<br />');
+                    $message = new HtmlString(collect($message->unique())->map(fn ($error) => e($error))->implode('<br />'));
                 }
 
                 $this->flash->now()->error($message);

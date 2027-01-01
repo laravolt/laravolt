@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Laravolt\Platform\Services;
 
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Session\Store;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\ViewErrorBag;
 
 class Flash
@@ -37,8 +39,13 @@ class Flash
         $this->except = config('laravolt.ui.flash.except');
     }
 
+    /**
+     * The message is shown as text. Pass an HtmlString for HTML.
+     */
     public function message($message, $type = 'basic'): static
     {
+        $message = $message instanceof Htmlable ? $message->toHtml() : e((string) $message);
+
         $this->attributes->setMessage($message, $type);
         $this->bags[] = $this->attributes;
 
@@ -136,7 +143,7 @@ class Flash
             $message = $session->get('errors');
 
             if ($message instanceof ViewErrorBag) {
-                $message = collect($message->unique())->implode('<br />');
+                $message = new HtmlString(collect($message->unique())->map(fn ($error) => e($error))->implode('<br />'));
             }
 
             $this->error($message);

@@ -1,4 +1,13 @@
 # Changelog Laravolt Versi 5
+## v6.19.8
+
+- Media: `media/stream/{media}` only streams media that the signed-in user owns, or that the `view` ability of your application allows. It needs a login now.
+- Flash messages and validation messages show their text as text. Pass an `HtmlString` for HTML.
+- `ModalBag` only opens the components listed in the new config `laravolt.ui.modals`.
+- Lookup: the parent of a row must be in the parent collection.
+
+**Upgrading:** see the release notes.
+
 ## v6.19.7
 
 - Lists: `BelongsTo`, `MultipleValues`, and the automatic columns of auto-crud show values as text. A column that needs HTML can use `Raw`. Rich text is listed without its formatting.

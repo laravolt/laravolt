@@ -4,6 +4,7 @@ namespace Laravolt\Media\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Laravolt\Media\MediaAccess;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -14,6 +15,8 @@ class VideoStreamController extends \Illuminate\Routing\Controller
      */
     public function __invoke(Media $media, Request $request)
     {
+        abort_unless(MediaAccess::allows($media), 403);
+
         if ($media->disk === 's3') {
             return $this->streamFromS3($media, $request);
         }
