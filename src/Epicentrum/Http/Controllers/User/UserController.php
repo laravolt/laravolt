@@ -16,6 +16,7 @@ use Laravolt\Support\Contracts\TimezoneRepository;
 class UserController extends Controller
 {
     use AuthorizesRequests;
+    use GuardsPrivilegedAccess;
 
     protected RepositoryInterface $repository;
 
@@ -72,6 +73,7 @@ class UserController extends Controller
 
         // save to db
         $roles = $request->get('roles', []);
+        $this->guardRoles($roles);
         $user = $this->repository->createByAdmin($request->all(), $roles);
         $password = $request->get('password');
 
@@ -97,6 +99,8 @@ class UserController extends Controller
 
     public function destroy(Delete $request, $id)
     {
+        $this->guardTarget($this->repository->findById($id));
+
         try {
             $this->repository->delete($id);
 
