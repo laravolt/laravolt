@@ -22,10 +22,18 @@ class AccessControlInvalidator
 
     public function invalidateUsers(iterable $users): void
     {
+        $userIds = [];
+
         foreach ($users as $user) {
             if ($user instanceof Model) {
-                $this->invalidateUser($user);
+                $userIds[] = $user->getKey();
+                Cache::forget("users.{$user->getKey()}.permissions");
             }
+        }
+
+        // After the loop: $users can be a cursor that is still being read.
+        foreach ($userIds as $userId) {
+            $this->deleteDatabaseSessions($userId);
         }
     }
 
@@ -40,7 +48,10 @@ class AccessControlInvalidator
                 return;
             }
 
-            DB::connection($connection)->table($table)->where('user_id', $userId)->delete();
+            // Its own transaction (a savepoint inside another one): on PostgreSQL a
+            // failed query would otherwise stop the work of the caller as well.
+            $sessions = DB::connection($connection);
+            $sessions->transaction(fn () => $sessions->table($table)->where('user_id', $userId)->delete());
         } catch (Throwable) {
             // Session invalidation is best-effort because Laravolt can run with
             // non-database session drivers or applications without session table.

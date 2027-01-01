@@ -27,6 +27,8 @@ test('users lose the permissions of a role when it is deleted', function () {
     );
     $admin = $user('admin', Permission::MANAGE_ROLE);
     $operator = $user('operator', Permission::MANAGE_USER);
+    // A role can only be deleted by someone who has its permissions of Laravolt.
+    Role::query()->where('name', 'admin')->firstOrFail()->addPermission(Permission::MANAGE_USER);
     $create = fn (string $name) => $this->actingAs(User::query()->findOrFail($operator->getKey()))
         ->post(route('epicentrum::users.store'), [
             'name' => $name, 'email' => "{$name}@example.com", 'password' => 'secret123', 'status' => 'ACTIVE',
