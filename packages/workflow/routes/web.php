@@ -15,15 +15,20 @@ Route::group(
     ],
     function () {
         Route::resource('definitions', DefinitionController::class);
-        Route::resource('module.instances', InstancesController::class)->withoutMiddleware('auth');
+        Route::resource('module.instances', InstancesController::class);
+        // Stays open for the public tracker's task form; TaskController checks that the task
+        // belongs to the module and lets guests submit only the module's tracker tasks.
         Route::resource('module.tasks', TaskController::class)->only('update')->withoutMiddleware('auth');
 
         Route::get('definitions/{definition}/xml', DefinitionXmlController::class)
-            ->name('definitions.xml')
-            ->withoutMiddleware('auth');
+            ->name('definitions.xml');
         Route::resource('{module}/form', EmbedFormController::class)->only(['create', 'store'])
             ->withoutMiddleware('auth');
         Route::resource('{module}/tracker', EmbedTrackingController::class)->only(['index', 'show'])
+            ->withoutMiddleware('auth');
+        // The public tracker's diagram: only for an instance of this module, by its tracking code.
+        Route::get('{module}/tracker/{tracker}/diagram', [EmbedTrackingController::class, 'diagram'])
+            ->name('tracker.diagram')
             ->withoutMiddleware('auth');
     }
 );
