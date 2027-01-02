@@ -15,7 +15,12 @@ class AccountController extends UserController
     public function edit($id)
     {
         $user = $this->repository->findById($id);
-        $statuses = $this->repository->availableStatus();
+        $statuses = collect($this->repository->availableStatus())->all();
+        $status = (string) $user->getRawOriginal('status');
+        if (! array_key_exists($status, $statuses)) {
+            // Show the status the account has now, so that saving the form does not change it.
+            $statuses = [$status => $status === '' ? '-' : $status] + $statuses;
+        }
         $timezones = $this->timezone->all();
         $roles = app('laravolt.epicentrum.role')->all()->pluck('name', 'id');
         $multipleRole = config('laravolt.epicentrum.role.multiple');

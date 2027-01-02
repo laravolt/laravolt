@@ -3,6 +3,7 @@
 namespace Laravolt\Epicentrum\Http\Requests\Account;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Laravolt\Epicentrum\Rules\AvailableStatus;
 
 class Store extends FormRequest implements \Laravolt\Epicentrum\Contracts\Requests\Account\Store
 {
@@ -27,7 +28,7 @@ class Store extends FormRequest implements \Laravolt\Epicentrum\Contracts\Reques
             'name' => 'required|max:255',
             'email' => 'required|email|unique:users',
             'password' => 'required|min:6|max:255',
-            'status' => 'required',
+            'status' => ['required', new AvailableStatus],
         ];
     }
 }
