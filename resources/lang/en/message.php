@@ -4,6 +4,7 @@ return [
     'user_created'                       => 'New user added',
     'user_deleted'                       => 'User deleted',
     'account_updated'                    => 'Account updated',
+    'status_not_available'               => 'The status must be one of: :values.',
     'password_updated'                   => 'Password updated',
     'password_reset_sent'                => 'Link to reset password already sent to user email',
     'password_changed_and_sent_to_email' => 'Password changed and already sent to user email',

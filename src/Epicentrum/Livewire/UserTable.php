@@ -39,7 +39,7 @@ class UserTable extends TableView
             Text::make('email', trans('laravolt::users.email'))->sortable(),
             Raw::make(
                 function ($data) {
-                    return $data->roles->implode('name', ', ');
+                    return e($data->roles->implode('name', ', '));
                 },
                 trans('laravolt::users.roles')
             ),
