@@ -21,7 +21,7 @@ class Label extends Column implements ColumnInterface
         if ($label !== null) {
             $class = implode(' ', $this->labelClass);
 
-            foreach (($this->labelClassIf[$label] ?? []) as $additionalClass) {
+            foreach ((is_scalar($label) ? $this->labelClassIf[$label] ?? [] : []) as $additionalClass) {
                 $class .= " $additionalClass";
             }
 
@@ -32,7 +32,7 @@ class Label extends Column implements ColumnInterface
             // neutral Preline badge palette so v7 admin tables don't render bare text.
             $palette = trim($class) !== '' ? $class : $defaultPalette;
 
-            return sprintf('<span class="%s %s">%s</span>', $base, $palette, $label);
+            return sprintf('<span class="%s %s">%s</span>', $base, $palette, e($label));
         }
 
         return '-';
