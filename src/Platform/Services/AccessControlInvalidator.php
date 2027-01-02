@@ -7,6 +7,7 @@ namespace Laravolt\Platform\Services;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
@@ -50,6 +51,22 @@ class AccessControlInvalidator
         }
     }
 
+    /**
+     * Make every user load their permissions again. Nobody is signed out.
+     */
+    public function forgetCachedPermissions(): void
+    {
+        static::$generation++;
+        $user = app(config('laravolt.epicentrum.models.user'));
+        $key = $user->getKeyName();
+
+        $user->newQueryWithoutScopes()->toBase()->select($key)->chunkById(1000, function ($users) use ($key): void {
+            foreach ($users as $row) {
+                Cache::forget("users.{$row->{$key}}.permissions");
+            }
+        }, $key);
+    }
+
     protected function deleteDatabaseSessions(mixed $userId): void
     {
         // When the role is saved. Inside its transaction, a query that fails would
@@ -62,7 +79,9 @@ class AccessControlInvalidator
             $connection = app(config('laravolt.epicentrum.models.role'))->getConnection()->getName();
             $transaction = app('db.transactions')->callbackApplicableTransactions()
                 ->last(fn ($transaction) => $transaction->connection === $connection);
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            Log::warning('The sessions of users whose access changed could not be deleted.', ['exception' => $e]);
+
             return;
         }
 

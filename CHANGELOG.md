@@ -1,5 +1,16 @@
 # Changelog
 
+## v8.4.10
+
+- `laravolt:sync-permission --refresh` keeps the permissions of roles. It now adds and removes permissions like the command without `--refresh`, then makes users load their permissions again.
+  If you ran it with an earlier version, check the permissions of every role. The release notes have a query for that. To restore them, put back `acl_permissions` and `acl_permission_role` together from a backup made before that, then run `php artisan cache:clear`. Without a backup, set the permissions of each role again. If no administrator is left, `php artisan laravolt:admin` creates one; use a new e-mail address, because it replaces the name and the password of an existing user.
+  - **MySQL and MariaDB: every role lost its permissions**, also when the command ended with the error `There is no active transaction`.
+  - PostgreSQL and SQLite: every role lost its permissions, `*` included.
+  - SQL Server: the command failed and changed nothing.
+- Uploader: stored files only link to `http`, `https` and relative addresses. Another value shows its name without a link.
+- Forms: `display()` shows rich text longer than 20,000 characters completely. Above 50,000 bytes, embedded images included, it is shown without its formatting, because cleaning longer text can take too much time and memory.
+- Roles: a warning is logged when the sessions of users cannot be deleted because the connection of the role model is not known.
+
 ## v8.4.9
 
 - Roles: the sessions of the users of a role are deleted after the role is saved. On SQL Server, a change of a role could be lost when `sessions.user_id` has another type than the id of the users.

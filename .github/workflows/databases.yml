@@ -16,9 +16,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        db: [ pgsql, sqlsrv ]
+        db: [ mysql, pgsql, sqlsrv ]
     name: Access control on ${{ matrix.db }}
     services:
+      mysql:
+        image: ${{ matrix.db == 'mysql' && 'mysql:8.4' || '' }}
+        env: { MYSQL_ROOT_PASSWORD: Secret_pw1, MYSQL_DATABASE: laravolt }
+        ports: [ "3306:3306" ]
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1 -pSecret_pw1" --health-interval 5s --health-retries 20
       postgres:
         image: ${{ matrix.db == 'pgsql' && 'postgres:17' || '' }}
         env: { POSTGRES_PASSWORD: Secret_pw1, POSTGRES_DB: laravolt }
@@ -31,16 +36,16 @@ jobs:
     env:
       DB_CONNECTION: ${{ matrix.db }}
       DB_HOST: 127.0.0.1
-      DB_PORT: ${{ matrix.db == 'pgsql' && '5432' || '1433' }}
+      DB_PORT: ${{ matrix.db == 'mysql' && '3306' || matrix.db == 'pgsql' && '5432' || '1433' }}
       DB_DATABASE: laravolt
-      DB_USERNAME: ${{ matrix.db == 'pgsql' && 'postgres' || 'sa' }}
+      DB_USERNAME: ${{ matrix.db == 'mysql' && 'root' || matrix.db == 'pgsql' && 'postgres' || 'sa' }}
       DB_PASSWORD: Secret_pw1
     steps:
     - uses: actions/checkout@v7
     - uses: shivammathur/setup-php@v2
       with:
         php-version: '8.4'
-        extensions: bcmath, exif, fileinfo, gd, mbstring, pdo_sqlite, zip, ${{ matrix.db == 'pgsql' && 'pdo_pgsql' || 'pdo_sqlsrv, sqlsrv' }}
+        extensions: bcmath, exif, fileinfo, gd, mbstring, pdo_sqlite, zip, ${{ matrix.db == 'mysql' && 'pdo_mysql' || matrix.db == 'pgsql' && 'pdo_pgsql' || 'pdo_sqlsrv, sqlsrv' }}
         coverage: none
     - name: Install the ODBC driver of SQL Server
       if: matrix.db == 'sqlsrv'
@@ -59,4 +64,13 @@ jobs:
         done
         exit 1
     - name: Access control tests
+      if: matrix.db != 'mysql'
       run: vendor/bin/pest -c phpunit.xml.example --no-coverage --colors=never tests/Feature/Acl tests/Feature/Platform/UserManagerTest.php tests/Feature/Platform/RoleManagerTest.php tests/Feature/Platform/DatabaseDriverTest.php
+    - name: Access control tests on MySQL
+      if: matrix.db == 'mysql'
+      # Creating a table ends the transaction around a test on MySQL, so rows stay
+      # behind. These tests can run there, each file on its own and in this order.
+      run: |
+        for test in Platform/DatabaseDriverTest Acl/SyncPermissionCommandTest Acl/AclServiceTest; do
+          vendor/bin/pest -c phpunit.xml.example --no-coverage --colors=never "tests/Feature/$test.php"
+        done

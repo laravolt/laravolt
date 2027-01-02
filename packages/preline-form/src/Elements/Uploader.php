@@ -26,7 +26,7 @@ class Uploader extends File
 
     protected $fallbackMediaUrl = 'media::store';
 
-    /** @var list<array{file: string, name: string, size: int, type: string}> */
+    /** @var list<array{file: string|null, name: string, size: int, type: string}> */
     protected array $files = [];
 
     public function __construct($name)
@@ -91,7 +91,7 @@ class Uploader extends File
         }
 
         $items = array_map(
-            fn (array $file): string => sprintf(
+            fn (array $file): string => $file['file'] === null ? sprintf('<li>%s</li>', e($file['name'])) : sprintf(
                 '<li><a href="%s" target="_blank" rel="noopener" class="text-blue-600 hover:underline dark:text-blue-500">%s</a></li>',
                 e($file['file']),
                 e($file['name'])
@@ -138,6 +138,8 @@ class Uploader extends File
         $this->files = $files;
         $this->removeAttribute('value');
 
+        $files = array_values(array_filter($files, fn (array $file): bool => $file['file'] !== null));
+
         if ($files !== []) {
             $this->data('files', $files);
         } else {
@@ -167,7 +169,7 @@ class Uploader extends File
     }
 
     /**
-     * @return array{file: string, name: string, size: int, type: string}
+     * @return array{file: string|null, name: string, size: int, type: string}
      */
     protected function describeUrl(string $url): array
     {
@@ -176,12 +178,23 @@ class Uploader extends File
         $extension = mb_strtolower(pathinfo($name, PATHINFO_EXTENSION));
 
         return [
-            'file' => URL::to($url),
+            'file' => $this->webAddress($url),
             'name' => $name !== '' ? $name : $url,
             'size' => $this->localSize($path),
             'type' => ($extension !== '' ? MimeTypes::getDefault()->getMimeTypes($extension)[0] ?? null : null)
                 ?? 'application/octet-stream',
         ];
+    }
+
+    /**
+     * The address of a stored value, or null when it is not a web address. Values
+     * can come from a form, and a browser runs the code in a javascript: address.
+     */
+    protected function webAddress(string $value): ?string
+    {
+        $url = URL::to($value);
+
+        return preg_match('#^(?:https?://|/)#i', $url) === 1 ? $url : null;
     }
 
     /**

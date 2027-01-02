@@ -7,6 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Laravolt\Epicentrum\Repositories\RoleRepository;
 use Laravolt\Epicentrum\Repositories\RoleRepositoryInterface;
@@ -14,6 +15,7 @@ use Laravolt\Platform\Enums\Permission;
 use Laravolt\Platform\Models\Role;
 use Laravolt\Platform\Models\User;
 use Laravolt\Platform\Providers\PlatformServiceProvider;
+use Laravolt\Platform\Services\AccessControlInvalidator;
 
 beforeEach(function (): void {
     $this->withoutMiddleware(ValidateCsrfToken::class);
@@ -260,4 +262,16 @@ it('does not wait for the transaction of another connection', function (): void 
         DB::commit();
         expect($sessions->count())->toBe(0);
     }
+});
+
+it('leaves a trace in the log when it cannot delete the sessions', function (): void {
+    DB::table('sessions')->insert(['id' => 'one', 'user_id' => $this->staff->getKey(), 'payload' => '', 'last_activity' => 0]);
+    Log::spy();
+    $this->staffRole->syncPermission(['posts.edit']);
+    Log::shouldNotHaveReceived('warning');
+
+    config(['laravolt.epicentrum.models.role' => 'App\\Missing']);
+    app(AccessControlInvalidator::class)->invalidateUser($this->staff);
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $context['exception'] instanceof Throwable);
 });

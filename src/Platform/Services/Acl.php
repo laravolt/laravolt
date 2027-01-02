@@ -6,7 +6,6 @@ namespace Laravolt\Platform\Services;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class Acl
 {
@@ -38,14 +37,8 @@ class Acl
 
     public function syncPermission($refresh = false): Collection
     {
-        return DB::transaction(
-            function () use ($refresh) {
-                if ($refresh) {
-                    Schema::disableForeignKeyConstraints();
-                    app(config('laravolt.epicentrum.models.permission'))->truncate();
-                    Schema::enableForeignKeyConstraints();
-                }
-
+        $items = DB::transaction(
+            function () {
                 $items = collect();
 
                 // Load existing permissions in one query instead of one firstOrNew() per name.
@@ -93,5 +86,12 @@ class Acl
                 return $items;
             }
         );
+
+        // Never empty the table: the roles would lose their permissions.
+        if ($refresh) {
+            app(AccessControlInvalidator::class)->forgetCachedPermissions();
+        }
+
+        return $items;
     }
 }
