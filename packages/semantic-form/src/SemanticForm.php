@@ -359,7 +359,7 @@ class SemanticForm
                 $dataAttributes = $label;
             }
 
-            $radio = (new Checkbox($name."[$value]", $value))->label($labelText);
+            $radio = (new Checkbox($name."[$value]", $value))->label(e($labelText, false));
 
             foreach ($dataAttributes as $dataKey => $dataValue) {
                 $radio->data($dataKey, $dataValue);
@@ -411,7 +411,7 @@ class SemanticForm
                 $dataAttributes = $label;
             }
 
-            $radio = (new RadioButton($name, $value))->label($labelText);
+            $radio = (new RadioButton($name, $value))->label(e($labelText, false));
 
             foreach ($dataAttributes as $dataKey => $dataValue) {
                 $radio->data($dataKey, $dataValue);
