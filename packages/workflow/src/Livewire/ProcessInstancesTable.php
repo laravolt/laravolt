@@ -59,7 +59,7 @@ class ProcessInstancesTable extends TableView
 
         foreach ($this->module->tableVariables as $var) {
             $columns[] = Raw::make(
-                fn ($item) => $item->variables->getValue($var, '-'),
+                fn ($item) => e($item->variables->getValue($var, '-')),
                 (string) Str::of($var)->title()->replace('_', ' ')
             );
         }

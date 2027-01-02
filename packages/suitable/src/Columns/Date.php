@@ -35,7 +35,7 @@ class Date extends Column implements ColumnInterface
                     ->setTimezone($this->timezone)
                     ->isoFormat($this->format);
             } catch (InvalidArgumentException $e) {
-                return $field;
+                return e($field);
             }
         }
     }
