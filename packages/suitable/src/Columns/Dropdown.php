@@ -2,6 +2,8 @@
 
 namespace Laravolt\Suitable\Columns;
 
+use Laravolt\Suitable\Link;
+
 class Dropdown extends Column implements ColumnInterface
 {
     protected $options = [];
@@ -45,7 +47,12 @@ class Dropdown extends Column implements ColumnInterface
             if ($item === '-') {
                 return '<div class="divider"></div>';
             } else {
-                return "<a class='item' href='{$item['url']}'><i class='icon {$item['icon']}'></i> {$item['label']}</a>";
+                return sprintf(
+                    "<a class='item' href='%s'><i class='icon %s'></i> %s</a>",
+                    e(Link::runsScript($item['url']) ? '#' : $item['url']),
+                    e($item['icon']),
+                    e($item['label'])
+                );
             }
         })->implode('');
 

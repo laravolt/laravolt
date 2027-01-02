@@ -16,7 +16,7 @@ class Image extends Column implements ColumnInterface
             '<img width="%s" height="%s" class="ui image" src="%s"  alt="%s"/>',
             $this->width ?? '',
             $this->height ?? '',
-            data_get($cell, $this->field),
+            e(data_get($cell, $this->field)),
             $this->alt,
         );
     }
