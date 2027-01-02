@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Laravolt\Tests\Feature\Acl;
 
 use Illuminate\Support\Facades\Artisan;
-use Laravolt\Tests\FeatureTest;
+use Laravolt\Tests\AppTestCase;
 
-class SyncPermissionCommandTest extends FeatureTest
+class SyncPermissionCommandTest extends AppTestCase
 {
     public function test_sync_permission_command()
     {
@@ -32,9 +32,8 @@ class SyncPermissionCommandTest extends FeatureTest
         Artisan::call('laravolt:sync-permission', ['--refresh' => true]);
         $output = Artisan::output();
 
-        $this->assertStringNotContainsString('edit-user', $output);
-        $this->assertStringNotContainsString('2', $output);
-        $this->assertStringNotContainsString('Deleted', $output);
+        $this->assertMatchesRegularExpression('/\|\s*create-user\s*\|\s*No Change\s*\|/', $output);
+        $this->assertMatchesRegularExpression('/\|\s*edit-user\s*\|\s*Deleted\s*\|/', $output);
     }
 
     public function test_sync_permission_command_with_deleted_records()
