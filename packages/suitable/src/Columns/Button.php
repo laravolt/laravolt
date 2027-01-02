@@ -2,6 +2,8 @@
 
 namespace Laravolt\Suitable\Columns;
 
+use Laravolt\Suitable\Link;
+
 class Button extends Column implements ColumnInterface
 {
     protected string $label = '';
@@ -31,14 +33,14 @@ class Button extends Column implements ColumnInterface
         }
 
         if ($url) {
-            $url = url($url);
+            $url = Link::to($url) ?? '#';
         }
 
         return sprintf(
             '<a class="ui secondary button %s %s" themed href="%s">%s %s</a>',
             $this->icon ? 'icon' : '',
             config('laravolt.ui.color'),
-            $url,
+            e($url),
             $this->icon ? "<i class='icon $this->icon'></i>" : '',
             $this->label,
         );

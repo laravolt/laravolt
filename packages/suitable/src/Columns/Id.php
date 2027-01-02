@@ -6,6 +6,6 @@ class Id extends Column implements ColumnInterface
 {
     public function cell($cell, $collection, $loop)
     {
-        return $cell->getKey();
+        return e($cell->getKey());
     }
 }

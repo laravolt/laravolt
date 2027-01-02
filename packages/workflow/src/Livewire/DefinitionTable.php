@@ -30,8 +30,8 @@ class DefinitionTable extends TableView
                 function ($item) {
                     return sprintf(
                         '<a themed href="%s">%s</a>',
-                        route('workflow::definitions.show', $item->key),
-                        $item->key
+                        e(route('workflow::definitions.show', $item->key)),
+                        e($item->key)
                     );
                 },
                 'Key'
