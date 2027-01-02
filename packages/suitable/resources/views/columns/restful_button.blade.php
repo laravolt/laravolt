@@ -30,7 +30,7 @@
     @endif
 
     @if($actions->has('destroy'))
-        <form id="{{ $key }}" role="form" action="{{ $actions->get('destroy') }}" method="POST" onsubmit="return confirm(`{{ $deleteConfirmation }}`)">
+        <form id="{{ $key }}" role="form" action="{{ $actions->get('destroy') }}" method="POST" onsubmit="return confirm({{ json_encode((string) $deleteConfirmation, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) }})">
             <input type="hidden" name="_method" value="DELETE">
             {{ csrf_field() }}
         </form>
