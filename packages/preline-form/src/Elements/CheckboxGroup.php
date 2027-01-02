@@ -134,7 +134,7 @@ class CheckboxGroup extends Element
 
             $output .= '<div class="flex">';
             $output .= sprintf('<input%s>', $checkbox->renderAttributes());
-            $output .= sprintf('<label class="text-sm text-gray-500 ms-3 dark:text-gray-400" for="%s">%s</label>', $id, form_escape($label));
+            $output .= sprintf('<label class="text-sm text-gray-500 ms-3 dark:text-gray-400" for="%s">%s</label>', form_escape($id), form_escape($label));
             $output .= '</div>';
         }
 
