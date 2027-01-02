@@ -18,7 +18,7 @@ class DateTime extends Date implements ColumnInterface
                 ->setTimezone($this->timezone)
                 ->isoFormat($this->format);
         } catch (InvalidArgumentException $e) {
-            return $cell->{$this->field};
+            return e($cell->{$this->field});
         }
     }
 }
