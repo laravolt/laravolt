@@ -10,6 +10,12 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 class Redactor extends TextArea
 {
+    /**
+     * The time to clean HTML grows much faster than its length: at this length
+     * the worst case takes about 2 seconds, at twice the length more than 6.
+     */
+    private const MAX_FORMATTED_BYTES = 50000;
+
     protected $mediaUrl;
 
     protected $fallbackMediaUrl = 'media::store';
@@ -24,6 +30,7 @@ class Redactor extends TextArea
     /**
      * Redactor stores rich text, so the display table keeps its formatting but
      * drops anything that can run script (event handlers, script, javascript: links).
+     * Very long text is shown without its formatting.
      */
     public function displayValue()
     {
@@ -33,10 +40,19 @@ class Redactor extends TextArea
             return parent::displayValue();
         }
 
+        if (strlen($value) > self::MAX_FORMATTED_BYTES) {
+            $text = preg_replace('#<(script|style)\b.*?(?:</\1\s*>|\z)#is', '', $value) ?? $value;
+            $text = strip_tags(preg_replace('#<br\s*/?>|</(?:p|div|li|tr|h[1-6]|blockquote)>#i', "\n", $text));
+
+            return nl2br(static::escapeDisplayValue(trim(html_entity_decode($text, ENT_QUOTES, 'UTF-8'))));
+        }
+
         $config = (new HtmlSanitizerConfig)
             ->allowSafeElements()
             ->allowRelativeLinks()
-            ->allowRelativeMedias();
+            ->allowRelativeMedias()
+            // The default cuts off text after 20,000 characters.
+            ->withMaxInputLength(self::MAX_FORMATTED_BYTES);
 
         return (new HtmlSanitizer($config))->sanitize($value);
     }

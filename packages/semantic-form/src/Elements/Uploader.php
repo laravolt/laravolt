@@ -64,11 +64,13 @@ class Uploader extends Input
             $output = "<div class='ui list'>";
 
             foreach ($this->value as $media) {
-                $output .= sprintf(
-                    "<div class='item'><a href='%s' target='_blank' rel='noopener'>%s <i class='icon paperclip'></i></a></div>",
-                    e($media['file']),
-                    e($media['name'])
-                );
+                $output .= $media['file'] === null
+                    ? sprintf("<div class='item'>%s</div>", e($media['name']))
+                    : sprintf(
+                        "<div class='item'><a href='%s' target='_blank' rel='noopener'>%s <i class='icon paperclip'></i></a></div>",
+                        e($media['file']),
+                        e($media['name'])
+                    );
             }
 
             return $output.'</div>';
@@ -125,7 +127,7 @@ class Uploader extends Input
                 ];
             } else {
                 $data[] = [
-                    'file' => URL::to($media),
+                    'file' => $this->webAddress((string) $media),
                     'name' => basename($media),
                     'size' => $this->getFileSizeFromPath($media),
                     'type' => $this->getFileTypeFromPath($media),
@@ -136,10 +138,21 @@ class Uploader extends Input
             }
         }
 
-        $this->data('fileuploader-files', $data);
+        $this->data('fileuploader-files', array_values(array_filter($data, fn (array $file): bool => $file['file'] !== null)));
         $this->value = $data;
 
         return $this;
+    }
+
+    /**
+     * The address of a stored value, or null when it is not a web address. Values
+     * can come from a form, and a browser runs the code in a javascript: address.
+     */
+    protected function webAddress(string $value): ?string
+    {
+        $url = URL::to($value);
+
+        return preg_match('#^(?:https?://|/)#i', $url) === 1 ? $url : null;
     }
 
     protected function getFileSizeFromPath($path)
