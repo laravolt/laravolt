@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Laravolt\Tests\Feature\Acl;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravolt\Tests\FeatureTest;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Laravolt\Platform\Models\Role;
+use Laravolt\Platform\Models\User;
+use Laravolt\Tests\AppTestCase;
 
-class AclServiceTest extends FeatureTest
+class AclServiceTest extends AppTestCase
 {
     use RefreshDatabase;
 
@@ -45,7 +49,7 @@ class AclServiceTest extends FeatureTest
         $service->registerPermission(['create-user']);
         $service->syncPermission(false);
 
-        $this->seeInDatabase('acl_permissions', ['name' => 'create-user']);
+        $this->assertDatabaseHas('acl_permissions', ['name' => 'create-user']);
     }
 
     public function testSyncPermissionAndGotOrderedCollection()
@@ -82,6 +86,34 @@ class AclServiceTest extends FeatureTest
         $service->registerPermission(['delete', 'edit']);
         $permissions = $service->syncPermission(true);
 
-        $this->assertSame('New', $permissions->first()['status']);
+        $this->assertSame(['approve' => 'Deleted', 'delete' => 'No Change', 'edit' => 'No Change'], $permissions->pluck('status', 'name')->all());
+    }
+
+    public function test_refresh_keeps_the_permissions_of_roles(): void
+    {
+        $service = app('laravolt.acl');
+        $service->registerPermission(['posts.edit', 'posts.delete']);
+        $service->syncPermission();
+        DB::table('acl_permissions')->where('name', 'posts.edit')->update(['description' => 'Edit posts']);
+        $admin = tap(Role::query()->create(['name' => 'admin']))->syncPermission(['*']);
+        $editor = tap(Role::query()->create(['name' => 'editor']))->syncPermission(['posts.edit']);
+        $user = User::query()->forceCreate(['name' => 'Editor', 'email' => 'editor@example.test', 'password' => 'first-password', 'status' => 'ACTIVE', 'timezone' => 'UTC']);
+        $user->assignRole($editor);
+        $rows = fn (): array => [
+            DB::table('acl_permissions')->orderBy('name')->get(['id', 'name', 'description'])->all(),
+            DB::table('acl_permission_role')->orderBy('role_id')->orderBy('permission_id')->get()->all(),
+        ];
+        $before = $rows();
+
+        // A list that was cached before the permission of the role changed.
+        Cache::put("users.{$user->getKey()}.permissions", [], 3600);
+        $service->clearPermissions();
+        $service->registerPermission(['posts.delete', 'posts.edit']);
+        $service->syncPermission(true);
+
+        $this->assertEquals($before, $rows());
+        $this->assertSame(['*'], $admin->fresh()->permissions->pluck('name')->all());
+        $this->assertSame(['posts.edit'], $editor->fresh()->permissions->pluck('name')->all());
+        $this->assertTrue(User::query()->find($user->getKey())->hasPermission('posts.edit'));
     }
 }
