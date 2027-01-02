@@ -156,7 +156,7 @@ class Select extends FormControl
 
     protected function renderOptGroup($label, $options)
     {
-        $result = "<optgroup label=\"{$label}\">";
+        $result = '<optgroup label="'.form_escape($label).'">';
         foreach ($options as $value => $label) {
             $result .= $this->renderOption($value, $label);
         }
@@ -170,7 +170,7 @@ class Select extends FormControl
         $label = form_escape($label);
 
         $option = '<option ';
-        $option .= 'value="'.$value.'"';
+        $option .= 'value="'.form_escape($value).'"';
         $option .= $this->isSelected($value) ? ' selected' : '';
         $option .= '>';
         $option .= $label;
