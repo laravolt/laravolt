@@ -1,4 +1,13 @@
 # Changelog Laravolt Versi 5
+## v5.5.10
+
+- `laravolt:sync-permission --refresh` keeps the permissions of roles. It now adds and removes permissions like the command without `--refresh`, then makes users load their permissions again.
+  If you ran it with an earlier version, check the permissions of every role. The release notes have a query for that. To restore them, put back `acl_permissions` and `acl_permission_role` together from a backup made before that, then run `php artisan cache:clear`. Without a backup, set the permissions of each role again. If no administrator is left, `php artisan laravolt:admin` creates one; use a new e-mail address, because it replaces the name and the password of an existing user.
+  - **MySQL and MariaDB: roles could get the wrong permissions.** Permission ids started again at 1 while the roles kept the old ids, so a role that could only view reports could, for example, delete them afterwards. This also happened when the command ended with the error `There is no active transaction`.
+  - PostgreSQL and SQLite: every role lost its permissions, `*` included.
+  - SQL Server: the command failed and changed nothing.
+- Uploader: stored files only link to `http`, `https` and relative addresses. Another value shows its name without a link. The server no longer requests the address of a file to find its size; the size is shown for files in the public folder.
+
 ## v5.5.9
 
 This release brings the fixes of two advisories, published earlier for 7.x and 8.x, to 5.5.

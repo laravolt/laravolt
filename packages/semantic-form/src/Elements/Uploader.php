@@ -5,6 +5,7 @@ namespace Laravolt\SemanticForm\Elements;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
+use Symfony\Component\Mime\MimeTypes;
 
 class Uploader extends Input
 {
@@ -97,12 +98,11 @@ class Uploader extends Input
                     ],
                 ];
             } else {
-                $imageHeader = @get_headers($media, true);
                 $data[] = [
-                    'file' => URL::to($media),
+                    'file' => $this->webAddress((string) $media),
                     'name' => basename($media),
-                    'size' => $imageHeader['Content-Length'] ?? 0,
-                    'type' => $imageHeader['Content-Type'] ?? 'image/jpg',
+                    'size' => $this->getFileSizeFromPath($media),
+                    'type' => $this->getFileTypeFromPath($media),
                     'data' => [
                         //TODO resolve ID from media URL
                         'id' => null,
@@ -111,7 +111,7 @@ class Uploader extends Input
             }
         }
 
-        $this->data('fileuploader-files', $data);
+        $this->data('fileuploader-files', array_values(array_filter($data, fn (array $file): bool => $file['file'] !== null)));
         $this->value = $data;
 
         return $this;
@@ -123,16 +123,52 @@ class Uploader extends Input
             $output = "<div class='ui list'>";
 
             foreach ($this->value as $media) {
-                $output .= sprintf(
-                    "<div class='item'><a href='%s' target='_blank' rel='noopener'>%s <i class='icon paperclip'></i></a></div>",
-                    e($media['file']),
-                    e($media['name'])
-                );
+                $output .= $media['file'] === null
+                    ? sprintf("<div class='item'>%s</div>", e($media['name']))
+                    : sprintf(
+                        "<div class='item'><a href='%s' target='_blank' rel='noopener'>%s <i class='icon paperclip'></i></a></div>",
+                        e($media['file']),
+                        e($media['name'])
+                    );
             }
 
             return $output.'</div>';
         }
 
         return null;
+    }
+
+    /**
+     * The address of a stored value, or null when it is not a web address. Values
+     * can come from a form, and a browser runs the code in a javascript: address.
+     */
+    protected function webAddress(string $value): ?string
+    {
+        $url = URL::to($value);
+
+        return preg_match('#^(?:https?://|/)#i', $url) === 1 ? $url : null;
+    }
+
+    protected function getFileSizeFromPath($path)
+    {
+        // First try local file if available
+        $localPath = public_path(str_replace(url('/'), '', $path));
+
+        // Only files inside the public folder; the path can come from a form.
+        $public = realpath(public_path());
+        $file = realpath($localPath);
+
+        if ($public && $file && is_file($file) && str_starts_with($file, $public.DIRECTORY_SEPARATOR)) {
+            return filesize($file);
+        }
+
+        return 0; // Default if can't determine size
+    }
+
+    protected function getFileTypeFromPath($path)
+    {
+        $extension = strtolower(pathinfo((string) parse_url((string) $path, PHP_URL_PATH), PATHINFO_EXTENSION));
+
+        return MimeTypes::getDefault()->getMimeTypes($extension)[0] ?? 'application/octet-stream';
     }
 }

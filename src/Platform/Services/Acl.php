@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Laravolt\Platform\Services;
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class Acl
 {
@@ -38,13 +38,7 @@ class Acl
 
     public function syncPermission($refresh = false): Collection
     {
-        return DB::transaction(function () use ($refresh) {
-            if ($refresh) {
-                Schema::disableForeignKeyConstraints();
-                app(config('laravolt.epicentrum.models.permission'))->truncate();
-                Schema::enableForeignKeyConstraints();
-            }
-
+        $items = DB::transaction(function () {
             $items = collect();
             foreach ($this->permissions() as $name) {
                 $permission = app(config('laravolt.epicentrum.models.permission'))->firstOrNew(['name' => $name]);
@@ -59,7 +53,8 @@ class Acl
             }
 
             // delete unused permissions
-            $permissions = $this->permissions() + ['*'];
+            $permissions = $this->permissions();
+            $permissions[] = '*';
             $unusedPermissions = app(config('laravolt.epicentrum.models.permission'))
                 ->whereNotIn('name', $permissions)
                 ->get();
@@ -73,5 +68,27 @@ class Acl
 
             return $items;
         });
+
+        // Never empty the table: the roles would lose their permissions.
+        if ($refresh) {
+            $this->forgetCachedPermissions();
+        }
+
+        return $items;
+    }
+
+    /**
+     * Make every user load their permissions again.
+     */
+    private function forgetCachedPermissions(): void
+    {
+        $user = app(config('laravolt.epicentrum.models.user'));
+        $key = $user->getKeyName();
+
+        $user->newQueryWithoutScopes()->toBase()->select($key)->chunkById(1000, function ($users) use ($key): void {
+            foreach ($users as $row) {
+                Cache::forget("users.{$row->{$key}}.permissions");
+            }
+        }, $key);
     }
 }
