@@ -4,6 +4,7 @@ return [
     'user_created'                       => 'Pengguna baru berhasil ditambahkan',
     'user_deleted'                       => 'Pengguna berhasil dihapus',
     'account_updated'                    => 'Data pengguna berhasil diperbarui',
+    'status_not_available'               => 'Status harus salah satu dari: :values.',
     'password_updated'                   => 'Password berhasil diperbarui',
     'password_reset_sent'                => 'Link untuk mereset password telah dikirim ke email pengguna',
     'password_changed_and_sent_to_email' => 'Password berhasil diganti dan telah dikirimkan ke email pengguna',

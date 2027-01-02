@@ -19,11 +19,11 @@ class Label extends Column implements ColumnInterface
         if ($label !== null) {
             $class = implode(' ', $this->labelClass);
 
-            foreach (($this->labelClassIf[$label] ?? []) as $additionalClass) {
+            foreach ((is_scalar($label) ? $this->labelClassIf[$label] ?? [] : []) as $additionalClass) {
                 $class .= " $additionalClass";
             }
 
-            return sprintf('<div class="ui label %s">%s</div>', $class, $label);
+            return sprintf('<div class="ui label %s">%s</div>', $class, e($label));
         }
 
         return '-';
