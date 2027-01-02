@@ -2,8 +2,13 @@
 
 namespace Laravolt\Suitable\Columns;
 
+use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
+
 class Html extends Column implements ColumnInterface
 {
+    private const MAX_FORMATTED_BYTES = 50000;
+
     protected $allowedTags = [
         '<a>',
         '<b>',
@@ -45,9 +50,21 @@ class Html extends Column implements ColumnInterface
             $html = data_get($cell, $this->field);
         }
 
-        $allowedTags = implode($this->allowedTags);
+        $html = strip_tags((string) $html, implode($this->allowedTags));
 
-        return strip_tags($html, $allowedTags);
+        // Cleaning very long text takes too long for a table: show it without its formatting.
+        if (strlen($html) > self::MAX_FORMATTED_BYTES) {
+            return nl2br(e(trim(html_entity_decode(strip_tags($html), ENT_QUOTES, 'UTF-8'))));
+        }
+
+        $config = (new HtmlSanitizerConfig)
+            ->allowSafeElements()
+            ->allowAttribute('class', '*')
+            ->allowRelativeLinks()
+            ->allowRelativeMedias()
+            ->withMaxInputLength(self::MAX_FORMATTED_BYTES);
+
+        return (new HtmlSanitizer($config))->sanitize($html);
     }
 
     public function setAllowedTags(array $allowedTags)
