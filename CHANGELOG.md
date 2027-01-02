@@ -1,4 +1,13 @@
 # Changelog Laravolt Versi 5
+## v6.19.13
+
+- Security: tables, forms and account pages show stored values as text.
+- Tables: the `Label`, `Url`, `Button`, `Image`, `Dropdown`, `Date`, `DateTime` and `Id` columns escape their values. To show your own markup in a `Label` column, give it an `HtmlString`; for the other columns, use a `Raw` column. `Url`, `Button` and `Dropdown` columns only link to addresses that open a page.
+- The `Html` column removes attributes and links that are not safe. Text longer than 50,000 bytes is shown without its formatting.
+- Accounts: the status of an account must be one of the available statuses. An account that has no status, or a status that is no longer available, can still be edited and keeps it.
+- Forms: the options of checkbox and radio groups, and the values and groups of a select, are escaped. To show your own markup in an option, give it an `HtmlString`.
+- Panels: the title of `x-volt-panel` is shown as text. To show your own markup, use the slot: `<x-slot name="title">`.
+
 ## v6.19.12
 
 - `laravolt:sync-permission --refresh` keeps the permissions of roles. It now adds and removes permissions like the command without `--refresh`, then makes users load their permissions again.
